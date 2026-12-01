@@ -1,7 +1,7 @@
 ---
 name: ooda-orchestrator
 description: Drives the engagement/pentest/CTF OODA loop by default, composing HUNT -> VALIDATE -> GATE -> ACT across delegated phase agents (HUNTER, VALIDATOR, ACTOR) with the gate, the 3-no-progress counter and the closing report owned by the orchestrator.
-version: 0.1.0
+version: 0.1.1
 author: vulnerator-ai
 license: MIT
 metadata:
