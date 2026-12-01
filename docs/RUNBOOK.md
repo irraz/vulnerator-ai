@@ -2,7 +2,7 @@
 
 Guide to bring **everything up from scratch** (clean clone of the repo) and have it working. It covers
 what's new: the **web console** (`vulnerator-web`), the **visible browser** (`browser-view`), the **Caido
-director** (`caido-director`) and Hermes **v0.23.0**. Written for the operator.
+director** (`caido-director`) and Hermes **v0.23.5**. Written for the operator.
 
 > This documents the state of the working branch. Nothing has been pushed to GitHub yet.
 
@@ -13,7 +13,7 @@ director** (`caido-director`) and Hermes **v0.23.0**. Written for the operator.
 | Service | Image | Host port | What it is |
 |---|---|---|---|
 | `kali` | `vulnerator-ai-kali:dev` (build) | 8900 | Tools runtime (nmap, whatweb, sqlmap, Caido client…) via kali-mcp. |
-| `ooda-agent` | `nousresearch/hermes-agent:v0.23.0` | 8642 (API), 9119 (dashboard), 9120 (webapp) | The OODA brain (Hermes). |
+| `ooda-agent` | `nousresearch/hermes-agent:v0.23.5` | 8642 (API), 9119 (dashboard), 9120 (webapp) | The OODA brain (Hermes). |
 | `playwright-mcp` | `mcr.microsoft.com/playwright/mcp` | — (internal) | The agent's browser. **Drives the `browser-view` browser over CDP.** |
 | `vulnerator-mcp` | `vulnerator-ai-mcp:dev` (build) | — (internal) | MCP front door over the runs API. |
 | `vulnerator-web` | `vulnerator-ai-web:dev` (build) | **9100** (GUI), 7010 (Caido pre-auth) | **The web console.** It also serves the Caido UI pre-authenticated as a guest. |
@@ -31,7 +31,7 @@ director** (`caido-director`) and Hermes **v0.23.0**. Written for the operator.
 
 - **Docker** + **docker compose v2** (`docker compose version`).
 - Internet access (to pull images and for Hermes to call OpenRouter).
-- Disk: ~5-6 GB of images (Hermes v0.23.0 weighs ~3.2 GB).
+- Disk: ~5-6 GB of images (Hermes v0.23.5 weighs ~3.2 GB).
 - An **OpenRouter** key with credit (Hermes' brain). Alternative: Ollama (see §9).
 
 ---
@@ -74,7 +74,7 @@ CAIDO_PROXY_CAPTURE=1
 
 **Optional** (they have sensible defaults; see `.env.example` for all of them):
 `VULNERATOR_WEB_PASSWORD` (console login; defaults to `vulnerator`),
-`HERMES_IMAGE` (defaults to `nousresearch/hermes-agent:v0.23.0`),
+`HERMES_IMAGE` (defaults to `nousresearch/hermes-agent:v0.23.5`),
 `CAIDO_DIRECTOR_STEP` (director pacing), `*_HOST_PORT` ports.
 
 The `.env` is in `.gitignore` — **it is never committed**.

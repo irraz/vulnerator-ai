@@ -99,7 +99,7 @@ All optional, in `.env` (see `.env.example`):
 | `VULNERATOR_WEB_USER` / `VULNERATOR_WEB_PASSWORD` | dashboard account (`admin` / `vulnerator`) | HTTP Basic sign-in. |
 | `VULNERATOR_WEB_CAIDO_FEED` | `1` | `0` disables the Caido traffic feed. |
 | `VULNERATOR_WEB_POLL_SECONDS` | `1.5` | Session poll interval (the GUI's latency). |
-| `HERMES_IMAGE` | `nousresearch/hermes-agent:v0.23.0` | Hermes image; set an older tag to roll back. |
+| `HERMES_IMAGE` | `nousresearch/hermes-agent:v0.23.5` | Hermes image; set an older tag to roll back. |
 
 ## Security
 
