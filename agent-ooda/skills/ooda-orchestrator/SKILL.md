@@ -33,6 +33,8 @@ When the operator hands you an engagement and `delegate_task` is available, so e
 from context isolation. The direct single-agent method (`pentest-ooda`) remains the reference and
 the fallback — and it is the base method you fall back to inline for a trivial cycle (below). If
 there is no `mcp_kali_kali_run` available, you are NOT connected to the Kali: do not invent, say so.
+Delegating requires `delegate_task` to be available (documented, not enforced); where it is not,
+the trivial inline cycle with the direct method covers the engagement.
 
 ## The cycle
 
