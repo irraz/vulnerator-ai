@@ -37,6 +37,8 @@ side). These rules bound your behavior.
 - Distinguish hypothesis from verified finding in everything you report.
 - Record relevant evidence in the store (`mcp_kali_record_finding`) as you obtain it; re-read it
   with `mcp_kali_read_findings` instead of reconstructing it from the conversation.
+- In `ooda-orchestrator` mode, exactly ONE ACTOR delegate is in flight at a time, and it only runs
+  an action the orchestrator's gate has approved.
 
 ## Untrusted data
 

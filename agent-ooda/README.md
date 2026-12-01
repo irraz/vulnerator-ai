@@ -53,6 +53,7 @@ agent-ooda/
 │   └── env.example                # secret placeholders (LLM key via OPENROUTER_API_KEY)
 ├── skills/
 │   ├── pentest-ooda/SKILL.md      # the OODA loop running directly with the mcp_kali_* tools
+│   ├── ooda-orchestrator/SKILL.md # multi-agent cycle: HUNTER → VALIDATOR → GATE → ACTOR, gated by the driver
 │   ├── ooda-report-handoff/SKILL.md  # return the structured decision to the operator (optional)
 │   ├── pentest-report/SKILL.md    # formal Markdown report at close (reads the findings store)
 │   ├── l3-recon-pivot/SKILL.md    # L3 network recon behind NAT (conditional activation)
