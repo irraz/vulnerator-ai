@@ -64,52 +64,51 @@ Turn it on:
 
    **Kill-switch:** `SCOPE_ENFORCE=0` force-disables the guard even if the file says `enabled: true`.
 
-## Identification (outbound signature, ON by default)
+## Identification (fixed outbound signature, always on)
 
 This product does not try to blend in. Every offensive HTTP call it makes carries its OWN
 signature — a Cairn/ARTEX-style responsible-identification marker — so a defender watching the
-target can attribute the traffic without guessing and build rules on it (a USER-AGENT blocklist,
-an alerting rule, a "known scanner" tag). The signature is the `VULNERATOR_SIGNATURE` environment
-variable, with this built-in default:
+target can attribute the traffic without guessing and write durable rules on it (a USER-AGENT
+blocklist, an alerting rule, a "known scanner" tag). The signature is the FIXED literal:
 
-```sh
-VulneratorAI/2.2.0 (+https://github.com/irraz/vulnerator-ai)
 ```
+VulneratorAI
+```
+
+It lives in `docker/kali/signature.py` (`SIGNATURE = "VulneratorAI"`) and it is **identity, not
+configuration**: there is no environment variable, no override in `docker-compose.yml`/`.env`, and
+no option to disable it. It is kept stable across releases on purpose — a rule a defender wrote
+against `VulneratorAI` must keep matching after an upgrade. Changing the literal would silently
+break every rule built on the previous value, so it is treated as a product identity.
 
 Where it applies:
 
 - **Kali CLI commands (the main offensive surface).** The agent probes with CLI tools
   (`curl`, `ffuf`, `sqlmap`, `nuclei`, `whatweb`, `nmap`...) via `kali_run`/`kali_exec`. The
-  variable is set as a Dockerfile `ENV` in the kali container (overridable in
-  `docker-compose.yml`/`.env`), every `kali_run` command runs `sh -c` inside that container and
-  therefore INHERITS it, and the OODA skills (`pentest-ooda`, `web-pentest`) instruct the agent to
-  cite it on outbound probing commands (`-A "$VULNERATOR_SIGNATURE"` for curl/sqlmap,
-  `-H "User-Agent: $VULNERATOR_SIGNATURE"` for ffuf/nuclei, `--script-args http.useragent="..."`
+  OODA skills (`pentest-ooda`, `web-pentest`) instruct the agent to write the literal into the
+  command itself (`curl -A VulneratorAI`, `sqlmap --user-agent=VulneratorAI`,
+  `-H "User-Agent: VulneratorAI"` for ffuf/nuclei, `--script-args http.useragent=VulneratorAI`
   for nmap). This is prompt-guided by design (consistent with the "no gates" philosophy above),
   not a code-enforced wrapper.
-- **`webtech_scan`** (`docker/kali/webtech_scan.py`): when the variable is set, whatweb, webanalyze
-  and wpscan are all run with that user-agent (`-U`, `-header "User-Agent: ..."`,
-  `--user-agent ...`). The old `--random-user-agent` wpscan flag was REMOVED — randomized/cloaked
-  user-agents defeat defender attribution.
+- **`webtech_scan`** (`docker/kali/webtech_scan.py`): whatweb, webanalyze and wpscan are ALWAYS
+  run with that user-agent (`-U VulneratorAI`, `-header "User-Agent: VulneratorAI"`,
+  `--user-agent VulneratorAI`). The old `--random-user-agent` wpscan flag was REMOVED —
+  randomized/cloaked user-agents defeat defender attribution.
 - **`caido_request` / `caido_automate`** (`docker/kali/caido_client.py`, `build_raw_request`): a
-  crafted request that carries no explicit `User-Agent` gets the signature injected automatically,
-  as both `User-Agent` and `X-Vulnerator-Agent`. An explicit `User-Agent` always wins.
-- **Visible browser** (`docker/browser-view`): when the variable is set, the Chromium launched by
-  `entrypoint.sh` runs with `--user-agent=<VULNERATOR_SIGNATURE>`, so the browser's traffic is
+  crafted request that carries no explicit `User-Agent` is stamped with `User-Agent: VulneratorAI`
+  automatically. An explicit `User-Agent` in the request always wins.
+- **Visible browser** (`docker/browser-view`): the Chromium launched by `entrypoint.sh` runs with
+  `--user-agent=VulneratorAI` (unconditional, matching `SIGNATURE`), so the browser's traffic is
   attributable like the rest of the stack.
 - **Traceability for free.** A finding's `evidence.command` records the EXACT literal command
   (`agent-ooda` skills discipline), so every recorded command line already contains the signature —
   the audit trail matches what the defender saw on the wire.
 
-How to disable it: set `VULNERATOR_SIGNATURE=` (empty) — in `.env`, `docker-compose.yml` or the
-container environment. Empty means OFF: no injected headers, no user-agent overrides (tools fall
-back to their defaults), and the skills' identification guidance is inert. This is the only
-sanctioned way to turn the feature off.
-
-Why by default and not opt-in: the signature is not a guard that blocks anything — it makes the
-product's presence legible to the defender (operator visibility of market, not stealth). Removing
-it would only weaken attribution; an operator who actually needs stealth can turn it off
-explicitly, transparently.
+There is knowingly NO off switch: the signature is not a guard that blocks anything — it makes the
+product's presence legible to the defender: durable attribution for their defenses, and an honest
+marker of the operator's activity. Removing or randomizing it would only weaken that legibility;
+the legitimate way to stop being identified is to not run offensive tooling against targets you
+are not authorized to test.
 
 ## The MCP inbound token (`vulnerator-mcp` over HTTP)
 
