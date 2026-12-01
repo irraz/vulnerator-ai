@@ -118,12 +118,12 @@ services:
     restart: unless-stopped
 
   ooda-agent:
-    # Official registry image (NOT built from this repo). PINNED to v0.23.0 (the first release
-    # with the Webapp, port 9120, and the session/run APIs vulnerator-web reads). The slim tag
-    # already ships the prebuilt Webapp; the `-desktop` variant only adds the VNC "Bot Screen"
-    # this stack does not use. Override with HERMES_IMAGE in .env (e.g. to roll back:
+    # Official registry image (NOT built from this repo). PINNED to v0.23.5 (v0.23.0 was the first
+    # release with the Webapp, port 9120, and the session/run APIs vulnerator-web reads). The slim
+    # tag already ships the prebuilt Webapp; the `-desktop` variant only adds the VNC "Bot Screen"
+    # this stack does not use. Override HERMES_IMAGE in .env to roll back (e.g.
     # HERMES_IMAGE=nousresearch/hermes-agent:v0.22.7), then `docker compose up -d ooda-agent`.
-    image: "${HERMES_IMAGE:-nousresearch/hermes-agent:v0.23.0}"
+    image: "${HERMES_IMAGE:-nousresearch/hermes-agent:v0.23.5}"
     # Startup ("default profile" model): recreates the DEFAULT profile (/opt/data) by copying
     # the repo's declarative template (read-only bind-mount at /opt/profile-src),
     # injects the API server key and starts the gateway in the foreground. 'hermes gateway
@@ -268,7 +268,7 @@ services:
       - "${HERMES_DASHBOARD_HOST_PORT:-9119}:9119"
       # Webapp — the Desktop workspace in a browser (config.yaml `webapp.enabled: true`, host
       # 0.0.0.0, port 9120). Sign in with the dashboard account (admin / vulnerator). Requires
-      # Hermes >= 0.23 (the image is pinned to v0.23.0, see `image:` above). Configurable with
+      # Hermes >= 0.23 (the image is pinned to v0.23.5, see `image:` above). Configurable with
       # HERMES_WEBAPP_HOST_PORT in .env; default 9120. SECURITY: a signed-in Webapp user can run
       # commands as the account running the no-guardrails agent — keep this on a controlled host.
       - "${HERMES_WEBAPP_HOST_PORT:-9120}:9120"
