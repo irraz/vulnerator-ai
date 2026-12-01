@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.3] - 2026-12-01
+
+Loop-discipline release (release candidate). The composed multi-agent OODA method becomes an obligation, not a preference, and the profile's context footprint is cut roughly in half.
+
+### Changed
+
+- **Composed method is a MUST.** SOUL and `pentest-ooda` (0.4.2) now use imperative language: the driver MUST drive every engagement through the `ooda-orchestrator` composition (HUNT -> VALIDATE -> GATE -> ACT) while `delegate_task` is available, MUST NOT start the direct loop in that case, and must self-correct (STOP-and-switch) if it catches itself doing it. Contract tests pin the clauses verbatim, including the `OODA — <PHASE> (step <N>)` phase-visibility line.
+- **Surgical context slimming.** `SOUL.md` 17,895 -> 6,307 chars (-64.9%); `pentest-ooda` 16,468 -> 10,773 (-34.7%); `ooda-orchestrator` 9,433 -> 8,330 (-11.9%, bounded by contract pins and load-bearing semantics). Nothing operational was lost: equivalent shorter formulations, kanban detail moved to `agent-ooda/KANBAN-USAGE.md`, report contents now owned by the `pentest-report` generator. Independent review verified semantic preservation by full diff plus mutation testing of the pins.
+
 ## [2.2.2] - 2026-12-01
 
 Default-method release (release candidate). The multi-agent OODA composition becomes the default way engagements run, and the stack pins its Hermes runtime version for reproducibility.
