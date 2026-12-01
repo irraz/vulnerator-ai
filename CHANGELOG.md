@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.2] - 2026-12-01
+
+Default-method release (release candidate). The multi-agent OODA composition becomes the default way engagements run, and the stack pins its Hermes runtime version for reproducibility.
+
+### Changed
+
+- **Multi-agent OODA is the default loop.** When `delegate_task` is available, every engagement (`pentest`, `ctf`) runs through the `ooda-orchestrator` composition (HUNT -> VALIDATE -> GATE -> ACT) with delegated phase agents, including recon (the `recon-swarm` flow stays unchanged). The direct `pentest-ooda` method (0.4.1: method-selection clause now inside Procedure) remains only for trivial single-command cycles and when delegation is unavailable. The mandatory `OODA — <PHASE> (step <N>): <description>` line is emitted on EVERY orchestrator action with a single global counter, so the operator always knows the phase (HUNT=OBSERVE, GATE=DECIDE, ACT=ACT).
+- **Hermes image pinned to `v0.23.5.** `HERMES_IMAGE` defaults to `nousresearch/hermes-agent:v0.23.5` in `docker-compose.yml` and ships visible by default in `.env.example` (reproducible stack; override to roll back, e.g. `v0.22.7`). Docs updated (`RUNBOOK`, `web-gui`, `ARCHITECTURE_MAP`).
+
 ## [2.2.1] - 2026-12-01
 
 Responsible identification release (release candidate). Following the Cairn/ARTEX convention, the stack now identifies its own offensive HTTP traffic with a fixed product signature, so defenders can write durable rules on it.
