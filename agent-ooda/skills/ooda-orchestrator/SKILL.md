@@ -29,9 +29,12 @@ and the ACTOR executes only what you approved.
 
 ## DEFAULT METHOD (Composition)
 
-This composition is the DEFAULT method of the engagement: when `delegate_task` is available,
-drive every engagement (pentest or CTF) through THIS skill — each phase benefits from context
-isolation. The direct single-agent method (`pentest-ooda`) is only the fallback: run it inline
+This composition is the DEFAULT method of the engagement: when `delegate_task` is available, you
+MUST drive every engagement (pentest or CTF) through THIS skill — each phase benefits from context
+isolation. You MUST NOT start the direct `pentest-ooda` loop while delegation is available, except
+for a trivial cycle (below). If you catch yourself executing the direct loop while `delegate_task`
+is available, STOP and switch to THIS composition before your next action.
+The direct single-agent method (`pentest-ooda`) is only the fallback: run it inline
 for a trivial cycle (below) or when `delegate_task` is not available. The Observe/recon phase is
 NOT an exception to delegation: the Hunter's collection still goes through the `recon-swarm`
 flow, unchanged. If there is no `mcp_kali_kali_run` available, you are NOT connected to the Kali:
