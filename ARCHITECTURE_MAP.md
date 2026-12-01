@@ -107,7 +107,7 @@ Cross-cutting rules:
 
 Hermes is an **MCP client** of two servers; there is no core, API or UI in between
 (`agent-ooda/README.md:10`). The declarative profile is the template that the
-`ooda-agent` container copies to its home on every start (`docker-compose.yml:149`).
+`ooda-agent` container copies to its home on every start (`docker-compose.yml:141`).
 
 **The two MCPs, exactly** (`agent-ooda/profile/config.yaml:92`):
 
@@ -131,21 +131,21 @@ Hermes is an **MCP client** of two servers; there is no core, API or UI in betwe
 - The API server platform is declared in `platforms.api_server`
   (`agent-ooda/profile/config.yaml:203`), port 8642 (`agent-ooda/profile/config.yaml:207`).
 
-**The `ooda-agent` service** (`docker-compose.yml:128`):
+**The `ooda-agent` service** (`docker-compose.yml:120`):
 
-- Official image `nousresearch/hermes-agent:v0.23.0` (`docker-compose.yml:134`).
-- `command` starts the gateway in the foreground (`docker-compose.yml:140` and `docker-compose.yml:214`),
-  injects the API server key (`docker-compose.yml:162`) and copies the profile
-  template (`docker-compose.yml:149`).
-- `environment` (`docker-compose.yml:215`): the LLM key goes through `OPENROUTER_API_KEY`
-  (`docker-compose.yml:235`), with optional Ollama mode (`docker-compose.yml:245`).
-- `volumes` (`docker-compose.yml:248`): `hermes-data:/opt/data` (`docker-compose.yml:251`) and the
-  profile template at `/opt/profile-src:ro` (`docker-compose.yml:253`).
-- Interactive TTY for `hermes chat`: `stdin_open` (`docker-compose.yml:260`) and `tty`
-  (`docker-compose.yml:261`).
-- Publishes 8642, 9119 and 9120 (`docker-compose.yml:272`).
+- Official image `nousresearch/hermes-agent:v0.23.0` (`docker-compose.yml:126`).
+- `command` starts the gateway in the foreground (`docker-compose.yml:132` and `docker-compose.yml:206`),
+  injects the API server key (`docker-compose.yml:154`) and copies the profile
+  template (`docker-compose.yml:141`).
+- `environment` (`docker-compose.yml:207`): the LLM key goes through `OPENROUTER_API_KEY`
+  (`docker-compose.yml:227`), with optional Ollama mode (`docker-compose.yml:237`).
+- `volumes` (`docker-compose.yml:240`): `hermes-data:/opt/data` (`docker-compose.yml:243`) and the
+  profile template at `/opt/profile-src:ro` (`docker-compose.yml:245`).
+- Interactive TTY for `hermes chat`: `stdin_open` (`docker-compose.yml:252`) and `tty`
+  (`docker-compose.yml:253`).
+- Publishes 8642, 9119 and 9120 (`docker-compose.yml:264`).
 - Waits for kali and playwright-mcp with `service_healthy`
-  (`docker-compose.yml:283`, `docker-compose.yml:285`, `docker-compose.yml:288`).
+  (`docker-compose.yml:275`, `docker-compose.yml:277`, `docker-compose.yml:280`).
 
 The HTTP runs API that wraps `vulnerator-mcp` is documented in `docs/http-api.md:1`;
 the Bearer is `HERMES_API_SERVER_KEY` (`docs/http-api.md:19`) and the runs endpoint is
@@ -181,13 +181,13 @@ plane on 8901 (`docker/kali/kali_mcp_server.py:132`).
 ## 5. MCP Playwright
 
 Second MCP of the stack: a real headless Chromium for the web part, without re-enabling any
-native toolset (`docker-compose.yml:299`).
+native toolset (`docker-compose.yml:291`).
 
-- Official image `mcr.microsoft.com/playwright/mcp` (`docker-compose.yml:306`), entrypoint
-  `node` (`docker-compose.yml:314`) and command with `--headless --browser chromium
-  --no-sandbox --isolated` (`docker-compose.yml:315`).
-- Health: `healthcheck` against `/mcp` (`docker-compose.yml:333`).
-- **No `ports`**: not published to the host (`docker-compose.yml:339`).
+- Official image `mcr.microsoft.com/playwright/mcp` (`docker-compose.yml:298`), entrypoint
+  `node` (`docker-compose.yml:306`) and command with `--headless --browser chromium
+  --no-sandbox --isolated` (`docker-compose.yml:307`).
+- Health: `healthcheck` against `/mcp` (`docker-compose.yml:325`).
+- **No `ports`**: not published to the host (`docker-compose.yml:331`).
 - In the profile: `agent-ooda/profile/config.yaml:122` with `tools:` that only disables the
   utility wrappers (`agent-ooda/profile/config.yaml:127`).
 - The `docker-compose.web.yml` overlay changes headless mode to the visible Chromium of
@@ -217,12 +217,12 @@ It wraps —does not replace— the HTTP API: it exposes **only** the lifecycle 
   (`docker/mcp/mcp_tool_logic.py:113`).
 - The 6 tools, with their exact line, are in **Annex A** (section 11); the one-to-one
   mapping with the API is in `docs/usage.md:25`.
-- Compose service `vulnerator-mcp` (`docker-compose.yml:342`): build
-  (`docker-compose.yml:359`), upstream (`docker-compose.yml:368`), inbound token
-  (`docker-compose.yml:375`), transport (`docker-compose.yml:376`), internal port
-  (`docker-compose.yml:379`), `depends_on: ooda-agent` (`docker-compose.yml:388`) and
-  healthcheck (`docker-compose.yml:398`). Does not publish a port to the host by default
-  (`docker-compose.yml:380`).
+- Compose service `vulnerator-mcp` (`docker-compose.yml:334`): build
+  (`docker-compose.yml:351`), upstream (`docker-compose.yml:360`), inbound token
+  (`docker-compose.yml:367`), transport (`docker-compose.yml:368`), internal port
+  (`docker-compose.yml:371`), `depends_on: ooda-agent` (`docker-compose.yml:380`) and
+  healthcheck (`docker-compose.yml:390`). Does not publish a port to the host by default
+  (`docker-compose.yml:372`).
 - python 3.13-slim image (`docker/mcp/Dockerfile:17`), dependencies
   (`docker/mcp/Dockerfile:26`), modules (`docker/mcp/Dockerfile:31`,
   `docker/mcp/Dockerfile:32`, `docker/mcp/Dockerfile:33`),
@@ -259,23 +259,23 @@ are in **Annex B** (section 12). Profiles and volumes:
 | Concept | Value | Reference |
 | --- | --- | --- |
 | Services | 9 | `docker-compose.yml:24` |
-| Named volumes | 4 | `docker-compose.yml:677` |
-| `web` profile | `vulnerator-web`, `browser-view`, `caido-director` | `docker-compose.yml:435`, `docker-compose.yml:517`, `docker-compose.yml:561` |
-| Network | a single internal compose network (DNS by service name) | `docker-compose.yml:297` |
-| `kali` publishes | 8900 (MCP) | `docker-compose.yml:116` |
-| `ooda-agent` publishes | 8642, 9119, 9120 | `docker-compose.yml:272` |
-| `vulnerator-web` publishes | 9100 and 7010 | `docker-compose.yml:478` |
-| `browser-view` publishes | 6080 | `docker-compose.yml:535` |
-| `caido-director` publishes | 6090 | `docker-compose.yml:571` |
-| `playwright-mcp` | does NOT publish | `docker-compose.yml:339` |
-| `vulnerator-mcp` | does NOT publish by default | `docker-compose.yml:380` |
-| `caido` | does NOT publish (vulnerator-web serves its UI) | `docker-compose.yml:663` |
+| Named volumes | 4 | `docker-compose.yml:665` |
+| `web` profile | `vulnerator-web`, `browser-view`, `caido-director` | `docker-compose.yml:427`, `docker-compose.yml:509`, `docker-compose.yml:549` |
+| Network | a single internal compose network (DNS by service name) | `docker-compose.yml:289` |
+| `kali` publishes | 8900 (MCP) | `docker-compose.yml:108` |
+| `ooda-agent` publishes | 8642, 9119, 9120 | `docker-compose.yml:264` |
+| `vulnerator-web` publishes | 9100 and 7010 | `docker-compose.yml:470` |
+| `browser-view` publishes | 6080 | `docker-compose.yml:523` |
+| `caido-director` publishes | 6090 | `docker-compose.yml:559` |
+| `playwright-mcp` | does NOT publish | `docker-compose.yml:331` |
+| `vulnerator-mcp` | does NOT publish by default | `docker-compose.yml:372` |
+| `caido` | does NOT publish (vulnerator-web serves its UI) | `docker-compose.yml:651` |
 
-- `kali` healthcheck TCP to 8900 (`docker-compose.yml:120`) and `ooda-agent` waits for
-  `service_healthy` (`docker-compose.yml:285`).
+- `kali` healthcheck TCP to 8900 (`docker-compose.yml:112`) and `ooda-agent` waits for
+  `service_healthy` (`docker-compose.yml:277`).
 - `caido-init` is a one-shot that fixes the volume ownership
-  (`docker-compose.yml:583`) and `caido` waits for `service_completed_successfully`
-  (`docker-compose.yml:654`).
+  (`docker-compose.yml:571`) and `caido` waits for `service_completed_successfully`
+  (`docker-compose.yml:642`).
 - Optional overlays: console and live screens (`docker-compose.web.yml:1`) and the
   Juice Shop lab (`docker-compose.target.yml:1`).
 
@@ -375,7 +375,7 @@ decorator is on the previous line). Source: AST of each server, without importin
 | `health` | `docker/mcp/vulnerator_mcp_server.py:393` |
 
 The `playwright-mcp` tools do not live in this repo: the external image
-`mcr.microsoft.com/playwright/mcp` exposes them (`docker-compose.yml:306`), registered as the `playwright`
+`mcr.microsoft.com/playwright/mcp` exposes them (`docker-compose.yml:298`), registered as the `playwright`
 server (`agent-ooda/profile/config.yaml:122`).
 
 ## 12. Annex B — services and volumes
@@ -387,23 +387,23 @@ Format: `| key | docker-compose.yml:line |`. Source: parsed `docker-compose.yml`
 | Service | File:line |
 | --- | --- |
 | `kali` | `docker-compose.yml:25` |
-| `ooda-agent` | `docker-compose.yml:128` |
-| `playwright-mcp` | `docker-compose.yml:299` |
-| `vulnerator-mcp` | `docker-compose.yml:342` |
-| `vulnerator-web` | `docker-compose.yml:405` |
-| `browser-view` | `docker-compose.yml:500` |
-| `caido-director` | `docker-compose.yml:547` |
-| `caido-init` | `docker-compose.yml:583` |
-| `caido` | `docker-compose.yml:597` |
+| `ooda-agent` | `docker-compose.yml:120` |
+| `playwright-mcp` | `docker-compose.yml:291` |
+| `vulnerator-mcp` | `docker-compose.yml:334` |
+| `vulnerator-web` | `docker-compose.yml:397` |
+| `browser-view` | `docker-compose.yml:492` |
+| `caido-director` | `docker-compose.yml:535` |
+| `caido-init` | `docker-compose.yml:571` |
+| `caido` | `docker-compose.yml:585` |
 
 ### 12.2 Volumes (4)
 
 | Volume | File:line |
 | --- | --- |
-| `hermes-data` | `docker-compose.yml:680` |
-| `kali-artifacts` | `docker-compose.yml:683` |
-| `caido-data` | `docker-compose.yml:685` |
-| `vulnerator-web-data` | `docker-compose.yml:687` |
+| `hermes-data` | `docker-compose.yml:668` |
+| `kali-artifacts` | `docker-compose.yml:671` |
+| `caido-data` | `docker-compose.yml:673` |
+| `vulnerator-web-data` | `docker-compose.yml:675` |
 
 ## 13. Annex C — Tests and verification
 
