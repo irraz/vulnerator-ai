@@ -4,8 +4,8 @@ The phase agents are role contracts written as skill markdown, not code. These t
 declarative contract of Phase 1 (feat/ooda-phase-agents) by READING the markdown files: the
 frontmatter wiring (name, version, requires_tools, related_skills), the phase boundaries (forbidden
 tool clauses, the phase tag each skill writes), and the invariants repeated verbatim in every phase
-(UNTRUSTED data, NEVER `--yolo`). The orchestrator skill itself is Phase 2 and is only referenced
-as a related/pointer name, never required to exist here.
+(UNTRUSTED data, NEVER `--yolo`). The orchestrator skill itself is Phase 2
+(feat/ooda-orchestrator) and is covered by its own contract test module.
 """
 
 from __future__ import annotations
@@ -171,8 +171,3 @@ def test_readme_indexes_the_three_phase_skills(repo_root: Path) -> None:
     readme = (repo_root / "agent-ooda" / "README.md").read_text(encoding="utf-8")
     for name in ("ooda-hunter", "ooda-validator", "ooda-actor"):
         assert f"{name}/SKILL.md" in readme
-
-
-def test_no_orchestrator_skill_yet(repo_root: Path) -> None:
-    """Phase 1 must NOT create the orchestrator skill (it lands in Phase 2)."""
-    assert not (repo_root / "agent-ooda" / "skills" / "ooda-orchestrator").exists()

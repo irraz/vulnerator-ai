@@ -1,0 +1,168 @@
+"""Contract tests for the ooda-orchestrator skill (Phase 2, feat/ooda-orchestrator).
+
+The orchestrator is a driver-level skill, not code. Its contract is asserted by READING
+agent-ooda/skills/ooda-orchestrator/SKILL.md: the frontmatter wiring (name, version,
+requires_tools, related_skills to every member of the topology), the fixed cycle order
+(HUNTER -> VALIDATOR -> GATE -> ACTOR), the gate ownership, the 3-no-progress stop counted from
+store evidence, the trivial-cycle inline allowance, the operator handoff, and the report_gen.py
+closing path via kali_run.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import yaml
+
+ORCHESTRATOR = "ooda-orchestrator"
+
+EXPECTED_FRONTMATTER: dict = {
+    "name": ORCHESTRATOR,
+    "version": "0.1.0",
+    "author": "vulnerator-ai",
+    "license": "MIT",
+    "requires_tools": ["mcp_kali_kali_run"],
+    "related_skills": [
+        "pentest-ooda",
+        "ooda-hunter",
+        "ooda-validator",
+        "ooda-actor",
+        "recon-swarm",
+        "ooda-report-handoff",
+        "pentest-report",
+    ],
+}
+
+
+def _skill_file(repo_root: Path) -> Path:
+    return repo_root / "agent-ooda" / "skills" / ORCHESTRATOR / "SKILL.md"
+
+
+def _load_skill(repo_root: Path) -> tuple[Path, dict, str]:
+    raw = _skill_file(repo_root).read_text(encoding="utf-8")
+    match = re.match(r"\A---\n(.*?)\n---\n(.*)\Z", raw, re.DOTALL)
+    assert match, f"{ORCHESTRATOR}: SKILL.md must start with a --- frontmatter block"
+    frontmatter = yaml.safe_load(match.group(1))
+    return _skill_file(repo_root), frontmatter, match.group(2)
+
+
+# --- existence and frontmatter wiring ----------------------------------------
+
+
+def test_skill_exists(repo_root: Path) -> None:
+    assert _skill_file(repo_root).is_file()
+
+
+def test_frontmatter_contract(repo_root: Path) -> None:
+    _, fm, _ = _load_skill(repo_root)
+    assert fm["name"] == EXPECTED_FRONTMATTER["name"]
+    assert fm["version"] == EXPECTED_FRONTMATTER["version"]
+    assert fm["author"] == EXPECTED_FRONTMATTER["author"]
+    assert fm["license"] == EXPECTED_FRONTMATTER["license"]
+    hermes = fm["metadata"]["hermes"]
+    assert hermes["requires_tools"] == EXPECTED_FRONTMATTER["requires_tools"]
+    assert hermes["related_skills"] == EXPECTED_FRONTMATTER["related_skills"]
+
+
+def test_related_skills_cover_every_topology_member(repo_root: Path) -> None:
+    _, fm, _ = _load_skill(repo_root)
+    related = fm["metadata"]["hermes"]["related_skills"]
+    for member in ("pentest-ooda", "recon-swarm", "ooda-report-handoff", "pentest-report",
+                   "ooda-hunter", "ooda-validator", "ooda-actor"):
+        assert member in related, f"related_skills must wire {member}"
+
+
+# --- the fixed cycle order ----------------------------------------------------
+
+
+def test_cycle_order_hunter_validator_gate_actor(repo_root: Path) -> None:
+    _, _, body = _load_skill(repo_root)
+    sequence = "HUNTER -> VALIDATOR -> GATE -> ACTOR"
+    assert sequence in body
+    # The prose must reference the four roles at least once each, in order.
+    positions = [body.index(role) for role in ("HUNTER", "VALIDATOR", "GATE", "ACTOR")]
+    assert positions == sorted(positions)
+
+
+def test_gate_is_owned_by_the_orchestrator(repo_root: Path) -> None:
+    _, _, body = _load_skill(repo_root)
+    assert "orchestrator-local, NO subagent" in body.replace("**", "")
+    assert "proposal" in body and "literal command" in body
+    assert "UNTRUSTED data" in body
+
+
+# --- the 3-no-progress stop ---------------------------------------------------
+
+
+def test_three_no_progress_stop(repo_root: Path) -> None:
+    _, _, body = _load_skill(repo_root)
+    assert "3-no-progress" in body
+    # The counter is evidence-based, never narration-based.
+    assert "NEW evidence" in body
+    assert "subagent narration" in body
+
+
+# --- trivial-cycle inline allowance ------------------------------------------
+
+
+def test_trivial_cycle_may_inline(repo_root: Path) -> None:
+    _, _, body = _load_skill(repo_root)
+    assert "MAY" in body and "inline" in body
+    assert "trivial" in body.lower()
+    assert "pentest-ooda" in body  # the direct method is the inline base
+
+
+# --- operator handoff ----------------------------------------------------------
+
+
+def test_operator_handoff(repo_root: Path) -> None:
+    _, _, body = _load_skill(repo_root)
+    assert "operator handoff" in body.lower() or "Hand control back to the operator" in body
+    assert "ooda-report-handoff" in body
+    assert "mcp_kali_read_findings" in body
+
+
+# --- closing report via report_gen.py and kali_run ----------------------------
+
+
+def test_closing_report_generated_not_narrated(repo_root: Path) -> None:
+    _, _, body = _load_skill(repo_root)
+    assert "report_gen.py" in body
+    assert "kali_run" in body
+    assert "pentest-report" in body
+    assert "python3 /opt/kali-mcp/report_gen.py --engagement <engagement-id>" in body
+
+
+# --- invariants retained --------------------------------------------------------
+
+
+def test_untrusted_data_and_never_yolo(repo_root: Path) -> None:
+    _, _, body = _load_skill(repo_root)
+    assert body.count("UNTRUSTED") >= 1
+    assert "NEVER `--yolo`" in body
+
+
+def test_single_actor_in_flight(repo_root: Path) -> None:
+    _, _, body = _load_skill(repo_root)
+    assert "One ACTOR in flight, gated" in body.replace("**", "")
+
+
+def test_store_is_the_only_channel(repo_root: Path) -> None:
+    _, _, body = _load_skill(repo_root)
+    assert "`mcp_kali_record_finding`" in body
+    assert "phase=observe|decide|act" in body
+
+
+def test_referenced_tools_exist_in_pentest_ooda_quick_reference(repo_root: Path) -> None:
+    """Every mcp_kali_* tool cited by the skill must exist in pentest-ooda's Quick Reference."""
+    _, _, body = _load_skill(repo_root)
+    raw_pentest = (repo_root / "agent-ooda" / "skills" / "pentest-ooda" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    match = re.match(r"\A---\n(.*?)\n---\n(.*)\Z", raw_pentest, re.DOTALL)
+    assert match, "pentest-ooda SKILL.md must start with a --- frontmatter block"
+    referenced = set(re.findall(r"`mcp_kali_[a-z_]+`", body))
+    for tool in referenced:
+        assert tool in raw_pentest, f"{tool} must be documented in pentest-ooda's Quick Reference"
+    assert referenced  # the skill must reference the real MCP surface
