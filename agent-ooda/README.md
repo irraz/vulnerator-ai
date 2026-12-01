@@ -58,7 +58,11 @@ agent-ooda/
 │   ├── l3-recon-pivot/SKILL.md    # L3 network recon behind NAT (conditional activation)
 │   ├── aws-pacu-privesc/SKILL.md  # offensive AWS pentest with Pacu (conditional activation)
 │   ├── attack-navigation/SKILL.md # MITRE ATT&CK as the Orient language (cross-cutting)
-│   └── web-pentest/SKILL.md       # phased web pentest (kali_run + browser via playwright MCP)
+│   ├── web-pentest/SKILL.md       # phased web pentest (kali_run + browser via playwright MCP)
+│   ├── recon-swarm/SKILL.md       # parallel OBSERVE branches with delegate_task (read-only collection)
+│   ├── ooda-hunter/SKILL.md       # Observe phase agent: read-only collection into the findings store
+│   ├── ooda-validator/SKILL.md    # Orient+Decide phase agent: reasoning-only, proposes ONE gated action
+│   └── ooda-actor/SKILL.md        # Act phase agent: executes the ONE approved action and records evidence
 ├── context/
 │   └── AGENTS.md                  # engagement rules (project context)
 ├── prompts/
