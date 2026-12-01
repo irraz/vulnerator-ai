@@ -51,6 +51,10 @@ import urllib.request
 from typing import Any
 from urllib.parse import urlsplit
 
+# Fixed outbound identification signature (Cairn/ARTEX-style, IDENTITY not configuration):
+# UA-less crafted requests are stamped with it so the defender sees ONE stable identity.
+from signature import SIGNATURE  # noqa: E402
+
 # --- Environment configuration (overridable; defaults for the docker internal network) -------
 
 DEFAULT_URL = os.environ.get("CAIDO_URL", "http://caido:8080")
@@ -538,11 +542,11 @@ def build_raw_request(
     Replay does not wait on keep-alive). Everything else: what is passed and nothing more (the target
     ve exactamente lo pedido; DATO NO confiable transportado verbatim).
 
-    Identification (Cairn/ARTEX-style, on by default): if the request carries NO ``User-Agent``
-    and ``VULNERATOR_SIGNATURE`` is set (non-empty), the signature is injected as BOTH
-    ``User-Agent`` and ``X-Vulnerator-Agent`` so every crafted request (``caido_request``,
-    ``caido_automate``) identifies the stack to the defender. Empty env = no injection;
-    an explicit ``User-Agent`` in ``headers`` always wins.
+    Identification (Cairn/ARTEX-style, ALWAYS on): a request that carries no explicit
+    ``User-Agent`` is stamped with the FIXED signature user-agent (``signature.SIGNATURE``) so
+    every crafted request (``caido_request``, ``caido_automate``) identifies the stack to the
+    defender. Identity, not configuration: the literal is stable across releases, there is no
+    env override and no off switch; an explicit ``User-Agent`` in ``headers`` always wins.
     """
     m = (method or "GET").strip().upper()
     if not _METHOD_RE.match(m):
@@ -560,14 +564,11 @@ def build_raw_request(
             raise CaidoError(f"invalid header (CR/LF/NUL or ':' in the name): {k!r}")
     if not any(k.lower() == "host" for k in hdrs):
         hdrs["Host"] = host_header or host
-    sig = os.environ.get("VULNERATOR_SIGNATURE", "").strip()
-    if sig and not any(k.lower() == "user-agent" for k in hdrs):
-        # Same CRLF/NUL check as the caller-supplied headers: fail-closed, never inject
-        # a value that could smuggle a second request.
-        if _CTL_RE.search(sig):
-            raise CaidoError("invalid VULNERATOR_SIGNATURE: contains CR/LF/NUL.")
-        hdrs["User-Agent"] = sig
-        hdrs["X-Vulnerator-Agent"] = sig
+    # Fixed identification signature: stamped ONLY when the caller did not already set a
+    # User-Agent (explicit UA wins). SIGNATURE is a controlled literal, so the value needs
+    # no extra CRLF/NUL fencing beyond the caller's own header validation.
+    if not any(k.lower() == "user-agent" for k in hdrs):
+        hdrs["User-Agent"] = SIGNATURE
     if body and not any(k.lower() == "content-length" for k in hdrs):
         hdrs["Content-Length"] = str(len(_utf8(body)))
     if not any(k.lower() == "connection" for k in hdrs):

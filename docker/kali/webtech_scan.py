@@ -51,16 +51,10 @@ WPSCAN_BIN = os.environ.get("WPSCAN_BIN", "wpscan")
 # pass with ``-apps``; if empty, webanalyze uses its default search.
 WEBANALYZE_APPS = os.environ.get("WEBANALYZE_APPS", "")
 
-
-def signature_user_agent() -> str:
-    """Outbound identification signature (``VULNERATOR_SIGNATURE``), read at call time.
-
-    Cairn/ARTEX-style responsible marking: the HTTP probes this module fires identify
-    themselves with the engagement's OWN user-agent, so defenders can attribute the traffic
-    (and build rules on it). Empty string = identification disabled: each tool keeps its
-    default user-agent (whatweb/webanalyze default, and wpscan WITHOUT ``--random-user-agent``).
-    """
-    return os.environ.get("VULNERATOR_SIGNATURE", "").strip()
+# Fixed outbound identification signature (Cairn/ARTEX-style, IDENTITY not configuration):
+# every probe this module fires stamps itself with it on the wire so defenders can attribute
+# the traffic and keep durable rules. It is NOT an env var and there is no off switch.
+from signature import SIGNATURE  # noqa: E402
 
 
 class WebTechError(ValueError):
@@ -367,15 +361,15 @@ def run_webtech(
     fails (what the others collected is still useful); it is ``'failed'`` only if the URL
     is invalid or NO tool could run.
 
-    Identification: when ``VULNERATOR_SIGNATURE`` is set (non-empty) all three tools are
-    run with that user-agent (``-U``/``-header``/``--user-agent``); when empty each tool
-    keeps its default (and wpscan no longer randomizes its user-agent).
+    Identification: every tool is fired with the FIXED signature user-agent (``-U`` /
+    ``-header`` / ``--user-agent``, ``signature.SIGNATURE``) -- identity, not configuration,
+    there is no off switch. wpscan is NEVER run with ``--random-user-agent``: randomized or
+    cloaked user-agents defeat defender attribution.
     """
     try:
         u = _validate_url(url)
     except WebTechError as exc:
         return {"status": "failed", "url": url, "error": str(exc)}
-    sig = signature_user_agent()
     ran: list[str] = []
     skipped: list[str] = []
     errors: list[str] = []
@@ -394,10 +388,10 @@ def run_webtech(
                 f"--log-json={out_f}",
                 "-a",
                 str(aggression),
+                "-U",
+                SIGNATURE,
+                u,
             ]
-            if sig:
-                whatweb_cmd += ["-U", sig]
-            whatweb_cmd.append(u)
             rc, _so, se = _run(
                 whatweb_cmd,
                 timeout,
@@ -416,8 +410,7 @@ def run_webtech(
             wa_cmd = [WEBANALYZE_BIN, "-host", u, "-output", "json", "-crawl", "0"]
             if WEBANALYZE_APPS:
                 wa_cmd += ["-apps", WEBANALYZE_APPS]
-            if sig:
-                wa_cmd += ["-header", f"User-Agent: {sig}"]
+            wa_cmd += ["-header", f"User-Agent: {SIGNATURE}"]
             rc, so, se = _run(wa_cmd, timeout)
             webanalyze_techs = parse_webanalyze(so)
             if webanalyze_techs or rc == 0:
@@ -438,14 +431,13 @@ def run_webtech(
                     "--format",
                     "json",
                     "--no-banner",
+                    "--user-agent",
+                    SIGNATURE,
                     "-o",
                     out_f,
                 ]
-                # No --random-user-agent: the probing traffic carries the engagement's
-                # signature when set (see ``signature_user_agent``), wpscan's own default
-                # otherwise. Randomized/cloaked user-agents defeat defender attribution.
-                if sig:
-                    cmd += ["--user-agent", sig]
+                # NEVER --random-user-agent: randomized/cloaked user-agents defeat
+                # defender attribution; the fixed signature keeps their rules durable.
                 token = os.environ.get("WPSCAN_API_TOKEN", "").strip()
                 if token:
                     cmd += ["--api-token", token]
