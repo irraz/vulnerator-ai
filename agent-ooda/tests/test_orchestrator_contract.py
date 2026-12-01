@@ -19,7 +19,7 @@ ORCHESTRATOR = "ooda-orchestrator"
 
 EXPECTED_FRONTMATTER: dict = {
     "name": ORCHESTRATOR,
-    "version": "0.1.0",
+    "version": "0.1.1",
     "author": "vulnerator-ai",
     "license": "MIT",
     "requires_tools": ["mcp_kali_kali_run"],
