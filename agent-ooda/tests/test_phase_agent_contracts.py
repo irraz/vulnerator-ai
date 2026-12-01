@@ -150,12 +150,12 @@ def test_never_yolo_phrase(repo_root: Path, name: str) -> None:
 
 def test_pentest_ooda_version_bumped(repo_root: Path) -> None:
     _, fm, _ = _load_skill(repo_root, "pentest-ooda")
-    assert fm["version"] == "0.3.1"
+    assert fm["version"] == "0.4.0"
 
 
 def test_pentest_ooda_multi_agent_mode_pointer(repo_root: Path) -> None:
     _, fm, body = _load_skill(repo_root, "pentest-ooda")
-    assert fm["version"] == "0.3.1"
+    assert fm["version"] == "0.4.0"
     assert "## Multi-agent mode" in body
     assert "`ooda-orchestrator`" in body
     for name in ("ooda-hunter", "ooda-validator", "ooda-actor"):
