@@ -1,9 +1,10 @@
-"""Contract test: the browser-view entrypoint marks its traffic (VULNERATOR_SIGNATURE).
+"""Contract test: the visible browser ALWAYS identifies itself as the stack's fixed signature.
 
 The Chromium launch lives in a shell script (docker/browser-view/entrypoint.sh), so the
 identification contract is pinned the same way the skills are: as text clauses read from the
-file. When VULNERATOR_SIGNATURE is set (non-empty) Chromium must run with
-``--user-agent=<VULNERATOR_SIGNATURE>``; empty/unset must leave the default UA alone.
+file. The user-agent is the FIXED literal `VulneratorAI` (matching docker/kali/signature.py's
+``SIGNATURE`` — a cross-file consistency test in agent-ooda/tests pins both together). It is
+unconditional: identity, not configuration.
 """
 
 from __future__ import annotations
@@ -12,19 +13,15 @@ from pathlib import Path
 
 ENTRYPOINT = Path(__file__).resolve().parent.parent / "entrypoint.sh"
 
-PHRASES = [
-    'if [ -n "${VULNERATOR_SIGNATURE:-}" ]; then',
-    "UA_ARGS=\"--user-agent=${VULNERATOR_SIGNATURE}\"",
-    "$PROXY_ARGS $UA_ARGS",
-]
 
-
-def test_entrypoint_passes_signature_as_chromium_user_agent():
+def test_entrypoint_launches_chromium_with_the_fixed_identity_user_agent():
     body = ENTRYPOINT.read_text(encoding="utf-8")
-    for phrase in PHRASES:
-        assert phrase in body, f"entrypoint.sh lost the clause: {phrase!r}"
+    # Unconditional flag line in the actual chromium launch command:
+    assert "\n  --user-agent=VulneratorAI \\\n" in body
 
 
-def test_entrypoint_ua_args_empty_by_default_disables():
+def test_entrypoint_has_no_environment_gate_left():
+    # The configurable plumbing was removed on purpose: no env guard may remain.
     body = ENTRYPOINT.read_text(encoding="utf-8")
-    assert 'UA_ARGS=""' in body, "UA_ARGS must default to empty (identification off)"
+    assert "VULNERATOR_SIGNATURE" not in body
+    assert "UA_ARGS" not in body

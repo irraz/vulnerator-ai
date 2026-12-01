@@ -1,11 +1,11 @@
-"""Contract tests for the responsible-identification signature (VULNERATOR_SIGNATURE).
+"""Contract tests for the responsible-identification signature (fixed literal VulneratorAI).
 
 The signature is, like the phase skills, partly a CONTRACT written as skill markdown: the OODA
 skills instruct the agent (prompt, not code) to mark every outbound probing command with the
-engagement's own user-agent. These tests pin that contract verbatim — sections, the quotable
-`$VULNERATOR_SIGNATURE` env reference, the per-tool flags and the "missing signature weakens
-defender attribution" rationale — so a regression that drops the section or weakens a clause
-still fails the suite. Empty value = disabled is also contractual.
+stack's own user-agent. These tests pin that contract verbatim — section, command examples with
+the fixed literal, and the rationale — so a regression that drops the section or weakens a clause
+still fails the suite. The literal is IDENTITY, not configuration: not configurable by design,
+stable across releases so defender rules stay durable.
 """
 
 from __future__ import annotations
@@ -15,34 +15,34 @@ from pathlib import Path
 
 import yaml
 
+from test_phase_agent_contracts import PENTEST_OODA_VERSION  # shared single version pin
+
+PENTEST_OODA = "pentest-ooda"
+WEB_PENTEST = "web-pentest"
+
 # Skills that MUST carry the Identification section, and the exact clauses pinned in each.
-SKILLS: dict[str, dict] = {
-    "pentest-ooda": {
-        "version": "0.4.0",
-        "phrases": [
-            "## Identification (mark every outbound command)",
-            "$VULNERATOR_SIGNATURE",
-            "-A \"$VULNERATOR_SIGNATURE\"",
-            "-H \"User-Agent: $VULNERATOR_SIGNATURE\"",
-            "-U \"$VULNERATOR_SIGNATURE\"",
-            "http.useragent=\"$VULNERATOR_SIGNATURE\"",
-            "missing or randomized signature weakens defender attribution",
-            "Empty = disabled",
-            "evidence.command",
-        ],
-    },
-    "web-pentest": {
-        "version": "0.2.0",
-        "phrases": [
-            "## Identification (mark every outbound command)",
-            "$VULNERATOR_SIGNATURE",
-            "-A \"$VULNERATOR_SIGNATURE\"",
-            "-H \"User-Agent: $VULNERATOR_SIGNATURE\"",
-            "X-Vulnerator-Agent",
-            "missing or randomized signature weakens",
-            "Empty variable = identification disabled",
-        ],
-    },
+SKILL_CLAUSES: dict[str, list[str]] = {
+    PENTEST_OODA: [
+        "## Identification (mark every outbound command)",
+        "IDENTITY, not configuration",
+        "-A VulneratorAI",
+        "--user-agent=VulneratorAI",
+        '-H "User-Agent: VulneratorAI"',
+        "-U VulneratorAI",
+        "http.useragent=VulneratorAI",
+        "missing or randomized signature weakens",
+        "evidence.command",
+    ],
+    WEB_PENTEST: [
+        "## Identification (mark every outbound command)",
+        "IDENTITY, not configuration",
+        "-A VulneratorAI",
+        "--user-agent=VulneratorAI",
+        '-H "User-Agent: VulneratorAI"',
+        "http.useragent=VulneratorAI",
+        "missing or randomized signature weakens",
+        "evidence.command",
+    ],
 }
 
 
@@ -59,28 +59,50 @@ def _load_skill(repo_root: Path, name: str) -> tuple[Path, dict, str]:
     return path, frontmatter, match.group(2)
 
 
-def test_signature_skills_exist_with_version_bump(repo_root):
-    for name, contract in SKILLS.items():
-        path, frontmatter, _body = _load_skill(repo_root, name)
-        assert path.is_file(), f"{name}: SKILL.md missing"
-        assert frontmatter.get("name") == name
-        assert frontmatter.get("version") == contract["version"], (
-            f"{name}: Identification contract pinned at version {contract['version']}"
-        )
+def test_signature_skill_versions_stay_pinned(repo_root):
+    _, fm_ooda, _ = _load_skill(repo_root, PENTEST_OODA)
+    _, fm_web, _ = _load_skill(repo_root, WEB_PENTEST)
+    assert fm_ooda["name"] == PENTEST_OODA and fm_ooda["version"] == PENTEST_OODA_VERSION
+    assert fm_web["name"] == WEB_PENTEST and fm_web["version"] == "0.2.0"
 
 
 def test_signature_sections_and_clauses_pinned_verbatim(repo_root):
     # EVERY clause below is contractual prose: pin each one, not a subset.
-    for name, contract in SKILLS.items():
+    for name, clauses in SKILL_CLAUSES.items():
         _path, _fm, body = _load_skill(repo_root, name)
-        for phrase in contract["phrases"]:
+        for phrase in clauses:
             assert phrase in body, f"{name}: Identification contract lost the clause: {phrase!r}"
 
 
-def test_signature_sections_are_before_the_evidence_discipline(repo_root):
+def test_signature_sections_precede_the_procedure(repo_root):
     # The guidance sits with the other command-shaping discipline, before the procedure body.
-    for name in SKILLS:
+    for name, next_section in (
+        (PENTEST_OODA, "## Procedure (control loop)"),
+        (WEB_PENTEST, "## Phases"),
+    ):
         _path, _fm, body = _load_skill(repo_root, name)
         assert body.index("## Identification (mark every outbound command)") < body.index(
-            "## Procedure (control loop)" if name == "pentest-ooda" else "## Phases"
+            next_section
         )
+
+
+def test_identity_literal_is_consistent_across_the_stack(repo_root):
+    # docker/kali/signature.py is the SINGLE source of truth for the literal; the browser
+    # entrypoint (shell, it cannot import the module) must carry the SAME fixed literal.
+    sig_text = (repo_root / "docker" / "kali" / "signature.py").read_text(encoding="utf-8")
+    match = re.search(r'SIGNATURE\s*=\s*"([^"]+)"', sig_text)
+    assert match, "signature.py must define SIGNATURE as a plain string literal"
+    assert match.group(1) == "VulneratorAI"
+    entry_text = (repo_root / "docker" / "browser-view" / "entrypoint.sh").read_text(
+        encoding="utf-8"
+    )
+    assert f"--user-agent={match.group(1)}" in entry_text, (
+        "the visible browser must identify itself with the SAME fixed literal"
+    )
+
+
+def test_no_environment_variable_remains_for_the_signature(repo_root):
+    # The literal is not configurable: no env var, no .env example entry, no compose override.
+    for rel in ("docker-compose.yml", ".env.example", "docker/kali/Dockerfile"):
+        text = (repo_root / rel).read_text(encoding="utf-8")
+        assert "VULNERATOR_SIGNATURE" not in text, f"{rel} must not carry the env var"

@@ -283,55 +283,25 @@ def test_build_raw_request_respeta_content_length_explicito():
     assert raw.count("Content-Length") == 1
 
 
-# --- build_raw_request: identification signature (VULNERATOR_SIGNATURE) -----------------
+# --- build_raw_request: identification signature (fixed User-Agent) ---------------------
 
 
-def test_build_raw_request_inyecta_signature_ua_y_x_vulnerator_agent(monkeypatch):
-    # Default request (no UA in headers) + signature set: BOTH headers are injected.
-    monkeypatch.setenv(
-        "VULNERATOR_SIGNATURE",
-        "VulneratorAI/2.2.0 (+https://github.com/irraz/vulnerator-ai)",
-    )
+def test_build_raw_request_stamps_default_user_agent_with_identity():
+    # A UA-less request is stamped with the FIXED identity literal — always on, no env,
+    # no off switch (the honest default of the Cairn/ARTEX-style marking).
     raw = caido_client.build_raw_request("GET", "/", "example.com")
-    lines = raw.split("\r\n")
-    sig = "VulneratorAI/2.2.0 (+https://github.com/irraz/vulnerator-ai)"
-    assert f"User-Agent: {sig}" in lines
-    assert f"X-Vulnerator-Agent: {sig}" in lines
+    assert f"User-Agent: {caido_client.SIGNATURE}" in raw.split("\r\n")
+    assert caido_client.SIGNATURE == "VulneratorAI"
 
 
-def test_build_raw_request_user_agent_explicito_gana(monkeypatch):
+def test_build_raw_request_explicit_user_agent_wins():
     # An explicit User-Agent in headers is NEVER overwritten: the request goes on the wire
-    # exactly as the caller built it (only the UA-less default gets the signature).
-    monkeypatch.setenv("VULNERATOR_SIGNATURE", "VulneratorAI/2.2.0 (+https://github.com/irraz/vulnerator-ai)")
+    # exactly as the caller built it (only the UA-less default gets the identity stamp).
     raw = caido_client.build_raw_request(
         "GET", "/", "h", headers={"User-Agent": "operator-client/1"}
     )
     assert "User-Agent: operator-client/1" in raw
-    assert "User-Agent: VulneratorAI/" not in raw
-    assert "X-Vulnerator-Agent" not in raw
-
-
-def test_build_raw_request_user_agent_vacio_desactiva_inyeccion(monkeypatch):
-    # Empty signature = identification DISABLED: no User-Agent, no X-Vulnerator-Agent.
-    monkeypatch.delenv("VULNERATOR_SIGNATURE", raising=False)
-    monkeypatch.setenv("VULNERATOR_SIGNATURE", "   ")
-    raw = caido_client.build_raw_request("GET", "/", "example.com")
-    assert "User-Agent" not in raw
-    assert "X-Vulnerator-Agent" not in raw
-
-
-def test_build_raw_request_signature_con_crlf_fall_closed(monkeypatch):
-    # A signature carrying CR/LF would smuggle a second request: rejected, never injected.
-    monkeypatch.setenv("VULNERATOR_SIGNATURE", "VulneratorAI\r\nX-Evil: 1")
-    with pytest.raises(caido_client.CaidoError):
-        caido_client.build_raw_request("GET", "/", "example.com")
-
-
-def test_build_raw_request_sin_env_no_inyecta(monkeypatch):
-    # Variable completely unset (the historical behavior): no injection at all.
-    monkeypatch.delenv("VULNERATOR_SIGNATURE", raising=False)
-    raw = caido_client.build_raw_request("GET", "/", "example.com")
-    assert "X-Vulnerator-Agent" not in raw
+    assert "User-Agent: VulneratorAI" not in raw
 
 
 # --- build_replay_input ----------------------------------------------------------------
