@@ -64,7 +64,24 @@ PHASE_SKILLS: dict[str, dict] = {
 
 # Single pinned version for the Identification-teaching driver skill. Other tests
 # (e.g. test_signature_contract) IMPORT this constant instead of re-pinning the literal.
-PENTEST_OODA_VERSION = "0.4.1"
+PENTEST_OODA_VERSION = "0.4.2"
+
+# Imperative default-method clauses of pentest-ooda's Procedure, pinned verbatim (flatten
+# markdown line-wrapping before comparing): the composition is a MUST while delegation is
+# available, with an explicit STOP-and-switch self-correction.
+PENTEST_OODA_MUST_CLAUSE = (
+    "MUST: when `delegate_task` is available, you MUST drive every engagement (pentest, CTF) "
+    "through the `ooda-orchestrator` composition (HUNT -> VALIDATE -> GATE -> ACT) with "
+    "delegated phase agents"
+)
+PENTEST_OODA_MUST_NOT_CLAUSE = (
+    "You MUST NOT start THIS direct loop while delegation is available, except for a trivial "
+    "single-command cycle."
+)
+PENTEST_OODA_STOP_SWITCH_CLAUSE = (
+    "If you catch yourself executing this direct loop while `delegate_task` is available, "
+    "STOP and switch to the orchestrator composition before your next action."
+)
 
 
 # --- helpers -----------------------------------------------------------------
@@ -173,17 +190,19 @@ def test_pentest_ooda_multi_agent_mode_pointer(repo_root: Path) -> None:
 
 
 def test_pentest_ooda_default_method_lives_in_procedure(repo_root: Path) -> None:
-    """The composed method is the DEFAULT; the direct loop is only the trivial/no-delegation path."""
+    """The composed method is a MUST for the direct loop, with STOP-and-switch self-correction."""
     _, fm, body = _load_skill(repo_root, "pentest-ooda")
     assert fm["version"] == PENTEST_OODA_VERSION
     # The method decision must live INSIDE the Procedure section, not only in Multi-agent mode.
     procedure = body.split("## Procedure", 1)[1].split("\n## ", 1)[0]
+    flat = " ".join(procedure.split())
     assert "Method selection (default)." in procedure
-    assert ("the `ooda-orchestrator` composition (HUNT -> VALIDATE -> GATE -> ACT) with delegated "
-            "phase agents") in procedure
-    assert "Run THIS direct loop yourself only for" in procedure
-    assert "trivial single-command cycles or when `delegate_task` is not available" in procedure
-    assert "mandatory `OODA — <PHASE> (step <N>)` line is printed per orchestrator action" in procedure
+    assert PENTEST_OODA_MUST_CLAUSE in flat
+    assert PENTEST_OODA_MUST_NOT_CLAUSE in flat
+    assert PENTEST_OODA_STOP_SWITCH_CLAUSE in flat
+    # The recon phase is not an exception to delegation: recon-swarm flow unchanged.
+    assert "the `recon-swarm` flow delegating collection stays unchanged" in flat
+    assert "mandatory `OODA — <PHASE> (step <N>)` line is printed per orchestrator action" in flat
     # And the Multi-agent mode section states the new default outright.
     assert "DEFAULT method of an engagement is the composed one" in body
 

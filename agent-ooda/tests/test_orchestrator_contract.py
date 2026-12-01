@@ -123,6 +123,43 @@ def test_description_triggers_on_engagement_prompts(repo_root: Path) -> None:
 # --- the default-method operator decision ---------------------------------------
 
 
+# Imperative default-method clauses pinned in agent-ooda/profile/SOUL.md (flatten markdown
+# line-wrapping before comparing): the composition is a MUST while `delegate_task` is
+# available, with an explicit STOP-and-switch self-correction.
+SOUL_DEFAULT_METHOD_BULLET_MARKER = "- **DEFAULT METHOD.**"
+SOUL_MUST_CLAUSE = (
+    "MUST: when `delegate_task` is available, you MUST drive every engagement (pentest, CTF) "
+    "through the `ooda-orchestrator` composition (HUNT -> VALIDATE -> GATE -> ACT) with "
+    "delegated phase agents."
+)
+SOUL_MUST_NOT_CLAUSE = (
+    "You MUST NOT start the direct `pentest-ooda` loop while delegation is available, except "
+    "for a trivial single-command cycle."
+)
+SOUL_STOP_SWITCH_CLAUSE = (
+    "If you catch yourself executing the direct loop while `delegate_task` is available, "
+    "STOP and switch to the orchestrator composition before your next action."
+)
+
+
+def _soul_default_method_bullet(repo_root: Path) -> str:
+    soul = (repo_root / "agent-ooda" / "profile" / "SOUL.md").read_text(encoding="utf-8")
+    assert SOUL_DEFAULT_METHOD_BULLET_MARKER in soul, "SOUL.md must keep the DEFAULT METHOD bullet"
+    bullet = soul.split(SOUL_DEFAULT_METHOD_BULLET_MARKER, 1)[1].split("\n## ", 1)[0]
+    return " ".join(bullet.split())
+
+
+def test_soul_composition_must_clause(repo_root: Path) -> None:
+    """SOUL.md pins the composition as an imperative MUST with STOP-and-switch self-correction."""
+    bullet = _soul_default_method_bullet(repo_root)
+    assert SOUL_MUST_CLAUSE in bullet
+    assert SOUL_MUST_NOT_CLAUSE in bullet
+    assert SOUL_STOP_SWITCH_CLAUSE in bullet
+    # Phase visibility is a standing operator requirement: the mandatory OODA line literal
+    # stays inside the same bullet.
+    assert "`OODA — <PHASE> (step <N>)`" in bullet
+
+
 def test_default_method_clause(repo_root: Path) -> None:
     """The operator decision: the composition is the DEFAULT while delegate_task is available."""
     _, _, body = _load_skill(repo_root)
