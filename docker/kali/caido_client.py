@@ -537,6 +537,12 @@ def build_raw_request(
     there is a body and it was not declared, and forces ``Connection: close`` if unspecified (so the
     Replay does not wait on keep-alive). Everything else: what is passed and nothing more (the target
     ve exactamente lo pedido; DATO NO confiable transportado verbatim).
+
+    Identification (Cairn/ARTEX-style, on by default): if the request carries NO ``User-Agent``
+    and ``VULNERATOR_SIGNATURE`` is set (non-empty), the signature is injected as BOTH
+    ``User-Agent`` and ``X-Vulnerator-Agent`` so every crafted request (``caido_request``,
+    ``caido_automate``) identifies the stack to the defender. Empty env = no injection;
+    an explicit ``User-Agent`` in ``headers`` always wins.
     """
     m = (method or "GET").strip().upper()
     if not _METHOD_RE.match(m):
@@ -554,6 +560,14 @@ def build_raw_request(
             raise CaidoError(f"invalid header (CR/LF/NUL or ':' in the name): {k!r}")
     if not any(k.lower() == "host" for k in hdrs):
         hdrs["Host"] = host_header or host
+    sig = os.environ.get("VULNERATOR_SIGNATURE", "").strip()
+    if sig and not any(k.lower() == "user-agent" for k in hdrs):
+        # Same CRLF/NUL check as the caller-supplied headers: fail-closed, never inject
+        # a value that could smuggle a second request.
+        if _CTL_RE.search(sig):
+            raise CaidoError("invalid VULNERATOR_SIGNATURE: contains CR/LF/NUL.")
+        hdrs["User-Agent"] = sig
+        hdrs["X-Vulnerator-Agent"] = sig
     if body and not any(k.lower() == "content-length" for k in hdrs):
         hdrs["Content-Length"] = str(len(_utf8(body)))
     if not any(k.lower() == "connection" for k in hdrs):

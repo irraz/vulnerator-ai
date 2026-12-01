@@ -52,6 +52,17 @@ WPSCAN_BIN = os.environ.get("WPSCAN_BIN", "wpscan")
 WEBANALYZE_APPS = os.environ.get("WEBANALYZE_APPS", "")
 
 
+def signature_user_agent() -> str:
+    """Outbound identification signature (``VULNERATOR_SIGNATURE``), read at call time.
+
+    Cairn/ARTEX-style responsible marking: the HTTP probes this module fires identify
+    themselves with the engagement's OWN user-agent, so defenders can attribute the traffic
+    (and build rules on it). Empty string = identification disabled: each tool keeps its
+    default user-agent (whatweb/webanalyze default, and wpscan WITHOUT ``--random-user-agent``).
+    """
+    return os.environ.get("VULNERATOR_SIGNATURE", "").strip()
+
+
 class WebTechError(ValueError):
     """Invalid input for the runner (fail-closed; nothing is executed)."""
 
@@ -355,11 +366,16 @@ def run_webtech(
     skipped:[...], errors:[...]}``. ``status`` es ``'done'`` aunque alguna herramienta
     fails (what the others collected is still useful); it is ``'failed'`` only if the URL
     is invalid or NO tool could run.
+
+    Identification: when ``VULNERATOR_SIGNATURE`` is set (non-empty) all three tools are
+    run with that user-agent (``-U``/``-header``/``--user-agent``); when empty each tool
+    keeps its default (and wpscan no longer randomizes its user-agent).
     """
     try:
         u = _validate_url(url)
     except WebTechError as exc:
         return {"status": "failed", "url": url, "error": str(exc)}
+    sig = signature_user_agent()
     ran: list[str] = []
     skipped: list[str] = []
     errors: list[str] = []
@@ -372,15 +388,18 @@ def run_webtech(
         # --- whatweb (--log-json a fichero) ---
         if _which(WHATWEB_BIN):
             out_f = os.path.join(workdir, "whatweb.json")
+            whatweb_cmd = [
+                WHATWEB_BIN,
+                "--quiet",
+                f"--log-json={out_f}",
+                "-a",
+                str(aggression),
+            ]
+            if sig:
+                whatweb_cmd += ["-U", sig]
+            whatweb_cmd.append(u)
             rc, _so, se = _run(
-                [
-                    WHATWEB_BIN,
-                    "--quiet",
-                    f"--log-json={out_f}",
-                    "-a",
-                    str(aggression),
-                    u,
-                ],
+                whatweb_cmd,
                 timeout,
             )
             try:
@@ -397,6 +416,8 @@ def run_webtech(
             wa_cmd = [WEBANALYZE_BIN, "-host", u, "-output", "json", "-crawl", "0"]
             if WEBANALYZE_APPS:
                 wa_cmd += ["-apps", WEBANALYZE_APPS]
+            if sig:
+                wa_cmd += ["-header", f"User-Agent: {sig}"]
             rc, so, se = _run(wa_cmd, timeout)
             webanalyze_techs = parse_webanalyze(so)
             if webanalyze_techs or rc == 0:
@@ -417,10 +438,14 @@ def run_webtech(
                     "--format",
                     "json",
                     "--no-banner",
-                    "--random-user-agent",
                     "-o",
                     out_f,
                 ]
+                # No --random-user-agent: the probing traffic carries the engagement's
+                # signature when set (see ``signature_user_agent``), wpscan's own default
+                # otherwise. Randomized/cloaked user-agents defeat defender attribution.
+                if sig:
+                    cmd += ["--user-agent", sig]
                 token = os.environ.get("WPSCAN_API_TOKEN", "").strip()
                 if token:
                     cmd += ["--api-token", token]

@@ -108,6 +108,14 @@ RUN set -eux; \
 # Ruta fija de los fingerprints de webanalyze que lee `webtech_scan` (tool `webtech_scan`).
 ENV WEBANALYZE_APPS=/opt/webanalyze/technologies.json
 
+# Identification signature (Cairn/ARTEX-style, ON by default): every outbound HTTP probe from
+# this container (kali_run CLI commands per the skills, webtech_scan, caido_request/caido_automate)
+# carries this user-agent as its own signature, so defenders can attribute the traffic and build
+# rules on it. Overridable without a rebuild (docker-compose.yml / .env). Empty value = the
+# identification is DISABLED (tools fall back to their default user-agents).
+# See docs/security.md ("Identification") and agent-ooda/skills/*/SKILL.md.
+ENV VULNERATOR_SIGNATURE="VulneratorAI/2.2.0 (+https://github.com/irraz/vulnerator-ai)"
+
 WORKDIR /opt/kali-mcp
 
 # Virtualenv dedicado con Python 3.13 (compatible con Prowler). Ponerlo primero en

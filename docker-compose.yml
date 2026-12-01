@@ -67,6 +67,14 @@ services:
       # guard even if the file says enabled:true (leave empty to honor the file).
       SCOPE_FILE: "${SCOPE_FILE:-/scope/scope.json}"
       SCOPE_ENFORCE: "${SCOPE_ENFORCE:-}"
+      # --- Identification signature (Cairn/ARTEX-style, ON by default) ---
+      # Outbound HTTP from this stack (CLI probing per the skills, webtech_scan,
+      # caido_request/caido_automate) carries this User-Agent so defenders can attribute and
+      # rule on the traffic (see docs/security.md). Overridable here or via .env; note the
+      # one-`-` interpolation form: the default applies only when the variable is UNSET, so
+      # setting VULNERATOR_SIGNATURE= (empty) in .env DISABLES the signature entirely
+      # (tools fall back to their default user-agents).
+      VULNERATOR_SIGNATURE: "${VULNERATOR_SIGNATURE-VulneratorAI/2.2.0 (+https://github.com/irraz/vulnerator-ai)}"
       # --- Caido (web toolkit: proxy + Replay + HTTPQL + scope + workflows) ---
       # kali-mcp speaks Caido's GraphQL API for the caido_graphql/caido_request/
       # caido_history tools (see docs/caido.md). The `caido` service (below) lives on the SAME
@@ -513,6 +521,10 @@ services:
       # OPT-IN: routes the browser's traffic through a proxy to watch it live in Caido
       # (e.g. http://caido:8080). Empty = no proxy. HTTPS through a proxy requires the proxy's CA.
       BROWSER_VIEW_PROXY: "${BROWSER_VIEW_PROXY:-}"
+      # Identification signature (Cairn/ARTEX-style, ON by default): when set (non-empty), the
+      # visible Chromium sends it as its User-Agent so its traffic is attributable like the rest
+      # of the stack (entrypoint.sh adds --user-agent). Empty = Chromium's default UA.
+      VULNERATOR_SIGNATURE: "${VULNERATOR_SIGNATURE-VulneratorAI/2.2.0 (+https://github.com/irraz/vulnerator-ai)}"
       # The target watcher (browser_reset.py) polls the console with these credentials
       # to know when a new engagement starts and reset the browser to the welcome page.
       GUI_BASE: "${GUI_BASE:-http://vulnerator-web:9100}"
