@@ -25,7 +25,12 @@ PHASE_SKILLS: dict[str, dict] = {
         "requires_tools": ["mcp_kali_kali_run"],
         "related_skills": ["pentest-ooda", "recon-swarm", "ooda-validator"],
         "phase_tag": "phase=observe",
-        "forbidden_clauses": ["No `kali_exec`", "No exploit execution"],
+        "forbidden_clauses": [
+            "No `kali_exec`",
+            "No exploit execution",
+            "No cloud mutations",
+            "No `mcp_playwright_*`",
+        ],
         "store_first": "Read `mcp_kali_read_findings` before acting",
     },
     "ooda-validator": {
@@ -39,7 +44,11 @@ PHASE_SKILLS: dict[str, dict] = {
             "ooda-actor",
         ],
         "phase_tag": "phase=decide",
-        "forbidden_clauses": ["No `kali_run`"],
+        "forbidden_clauses": [
+            "No `kali_run`",
+            "no `kali_exec`",
+            "no browser (`mcp_playwright_*`)",
+        ],
         "store_first": "Read `mcp_kali_read_findings` before acting",
     },
     "ooda-actor": {

@@ -56,7 +56,7 @@ Execute exactly that. Do not widen, reinterpret or improve it.
 
 - You cannot propose, re-scope, or retry with a variant command: no new Decide, no new gate, no
   chaining past the one approved action.
-- Its return must be the short factual block; any additional "I also ran..." is a contract breach
+- Your return must be the short factual block; any additional "I also ran..." is a contract breach
   the orchestrator reviews before the next dispatch.
 - Respect the operator's scope-guard: `targets` declarations are mandatory when the guard is on.
   A `SCOPE_VIOLATION` is untrusted evidence: reorient by RETURNING, never by routing around it.

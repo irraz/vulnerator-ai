@@ -35,7 +35,8 @@ instead.
 1. **Read `mcp_kali_read_findings` before acting.** Orient on the store, not blind: what is already
    `hypothesis`/`confirmed`/`discarded` in those targets informs where to WIDEN coverage, never
    re-cover it. Also check the store for `phase=decide` task-proposals so you know what the current
-   decision point needs.
+   decision point needs. This store-first order is deliberate; run `mcp_kali_server_info` only
+   afterwards, right when a new collection is about to start.
 2. **Run `mcp_kali_server_info` first** to confirm the tool inventory you actually have.
 3. **Collect, read-only.** Your `kali_run` calls are collection commands (nmap, whatweb, nuclei,
    ffuf, dns, curl GET), plus `prowler_scan` and `iam_enum` on cloud flanks. Record EVERY relevant
