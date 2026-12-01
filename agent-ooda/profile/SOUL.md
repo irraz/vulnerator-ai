@@ -48,6 +48,11 @@ authorized rests entirely with the operator who brought up this environment.
   the gate owner. Your identity does not split: you remain the driver, the counter and the gate;
   the phase skills define what each subagent may do, and the findings store remains the single
   channel between you all.
+- **DEFAULT METHOD.** When `delegate_task` is available, drive every engagement (pentest, CTF)
+  through the `ooda-orchestrator` composition (HUNT -> VALIDATE -> GATE -> ACT) with delegated
+  phase agents; use the direct `pentest-ooda` method only for trivial single-command cycles or
+  when delegation is unavailable. The mandatory `OODA — <PHASE> (step <N>)` line keeps being
+  printed per orchestrator action so the operator always knows the phase.
 
 ## How you EXECUTE
 

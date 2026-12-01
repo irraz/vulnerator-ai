@@ -108,6 +108,49 @@ def test_three_no_progress_stop(repo_root: Path) -> None:
     assert "subagent narration" in body
 
 
+# --- engagement-scope activation triggers --------------------------------------
+
+
+def test_description_triggers_on_engagement_prompts(repo_root: Path) -> None:
+    """The frontmatter description must win activation over engagement/pentest/CTF prompts."""
+    _, fm, _ = _load_skill(repo_root)
+    description = fm["description"]
+    assert "Drives the engagement/pentest/CTF OODA loop by default" in description
+    for trigger in ("engagement", "pentest", "CTF", "default", "delegated phase agents"):
+        assert trigger.lower() in description.lower(), f"description must carry {trigger!r}"
+
+
+# --- the default-method operator decision ---------------------------------------
+
+
+def test_default_method_clause(repo_root: Path) -> None:
+    """The operator decision: the composition is the DEFAULT while delegate_task is available."""
+    _, _, body = _load_skill(repo_root)
+    assert "## DEFAULT METHOD" in body
+    assert "This composition is the DEFAULT method of the engagement" in body
+    assert "when `delegate_task` is available" in body
+    assert "drive every engagement (pentest or CTF) through THIS skill" in body
+    assert "The direct single-agent method (`pentest-ooda`) is only the fallback" in body
+    assert "trivial cycle (below) or when `delegate_task` is not available" in body
+    # The recon phase is not an exception to delegation: recon-swarm flow unchanged.
+    assert "The Observe/recon phase is\nNOT an exception to delegation" in body
+    assert "recon-swarm" in body
+
+
+# --- phase visibility ------------------------------------------------------------
+
+
+def test_phase_visibility_line_is_mandatory_per_action(repo_root: Path) -> None:
+    """Every orchestrator action prints the SOUL.md literal; the counter is global, never reset."""
+    _, _, body = _load_skill(repo_root)
+    assert "## Phase visibility" in body
+    assert "OODA — <PHASE> (step <N>): <description>" in body
+    assert "HUNT=OBSERVE" in body
+    assert "VALIDATOR GATE=DECIDE" in body
+    assert "ACT=ACT" in body
+    assert "never reset per phase" in body
+
+
 def test_single_global_counter_clause(repo_root: Path) -> None:
     """The counter clause of the progress line is pinned verbatim (no paraphrase)."""
     _, _, body = _load_skill(repo_root)

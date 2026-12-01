@@ -64,7 +64,7 @@ PHASE_SKILLS: dict[str, dict] = {
 
 # Single pinned version for the Identification-teaching driver skill. Other tests
 # (e.g. test_signature_contract) IMPORT this constant instead of re-pinning the literal.
-PENTEST_OODA_VERSION = "0.4.0"
+PENTEST_OODA_VERSION = "0.4.1"
 
 
 # --- helpers -----------------------------------------------------------------
@@ -170,6 +170,22 @@ def test_pentest_ooda_multi_agent_mode_pointer(repo_root: Path) -> None:
     assert "ONE orchestrator-approved action" in body
     assert "single global" in body
     assert "MAY" in body and "inline" in body
+
+
+def test_pentest_ooda_default_method_lives_in_procedure(repo_root: Path) -> None:
+    """The composed method is the DEFAULT; the direct loop is only the trivial/no-delegation path."""
+    _, fm, body = _load_skill(repo_root, "pentest-ooda")
+    assert fm["version"] == PENTEST_OODA_VERSION
+    # The method decision must live INSIDE the Procedure section, not only in Multi-agent mode.
+    procedure = body.split("## Procedure", 1)[1].split("\n## ", 1)[0]
+    assert "Method selection (default)." in procedure
+    assert ("the `ooda-orchestrator` composition (HUNT -> VALIDATE -> GATE -> ACT) with delegated "
+            "phase agents") in procedure
+    assert "Run THIS direct loop yourself only for" in procedure
+    assert "trivial single-command cycles or when `delegate_task` is not available" in procedure
+    assert "mandatory `OODA — <PHASE> (step <N>)` line is printed per orchestrator action" in procedure
+    # And the Multi-agent mode section states the new default outright.
+    assert "DEFAULT method of an engagement is the composed one" in body
 
 
 def test_readme_indexes_the_three_phase_skills(repo_root: Path) -> None:

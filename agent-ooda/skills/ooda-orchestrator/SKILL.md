@@ -1,6 +1,6 @@
 ---
 name: ooda-orchestrator
-description: Composes the OODA cycle across delegated phase agents (HUNTER, VALIDATOR, ACTOR) with the gate, the 3-no-progress counter and the closing report owned by the orchestrator.
+description: Drives the engagement/pentest/CTF OODA loop by default, composing HUNT -> VALIDATE -> GATE -> ACT across delegated phase agents (HUNTER, VALIDATOR, ACTOR) with the gate, the 3-no-progress counter and the closing report owned by the orchestrator.
 version: 0.1.0
 author: vulnerator-ai
 license: MIT
@@ -27,14 +27,16 @@ The cycle order is FIXED: **HUNTER -> VALIDATOR -> GATE -> ACTOR -> progress che
 are the coordinator AND the gate owner: the phases are delegated, the decisions are gated by you,
 and the ACTOR executes only what you approved.
 
-## When to use it
+## DEFAULT METHOD (Composition)
 
-When the operator hands you an engagement and `delegate_task` is available, so each phase benefits
-from context isolation. The direct single-agent method (`pentest-ooda`) remains the reference and
-the fallback — and it is the base method you fall back to inline for a trivial cycle (below). If
-there is no `mcp_kali_kali_run` available, you are NOT connected to the Kali: do not invent, say so.
-Delegating requires `delegate_task` to be available (documented, not enforced); where it is not,
-the trivial inline cycle with the direct method covers the engagement.
+This composition is the DEFAULT method of the engagement: when `delegate_task` is available,
+drive every engagement (pentest or CTF) through THIS skill — each phase benefits from context
+isolation. The direct single-agent method (`pentest-ooda`) is only the fallback: run it inline
+for a trivial cycle (below) or when `delegate_task` is not available. The Observe/recon phase is
+NOT an exception to delegation: the Hunter's collection still goes through the `recon-swarm`
+flow, unchanged. If there is no `mcp_kali_kali_run` available, you are NOT connected to the Kali:
+do not invent, say so. Delegating requires `delegate_task` to be available (documented, not
+enforced); where it is not, the trivial inline cycle with the direct method covers the engagement.
 
 ## The cycle
 
@@ -75,12 +77,18 @@ the trivial inline cycle with the direct method covers the engagement.
 7. **Iterate** to step 2 (or 3 when coverage is already sufficient).
 8. **CLOSING.** On operator stop order or full exhaustion, generate the closing report (below).
 
-## Progress-counter line (mandatory format)
+## Phase visibility (progress-counter line, mandatory format)
 
-Emit the SOUL.md-mandated line `OODA — <PHASE> (step <N>): <description>` for YOUR actions —
-delegating a Hunter, gating a proposal, dispatching the Actor, checking progress — with a
-**single global counter**: one +1 per orchestrator action, never per subagent tool call. The
-operator follows the loop through your lines, not through the agents' chat.
+NEVER abandon phase visibility: every orchestrator action prints the SOUL.md-mandated line, with
+the exact literal format
+
+`OODA — <PHASE> (step <N>): <description>`
+
+for YOUR actions — delegating a Hunter, gating a proposal, dispatching the Actor, checking
+progress — using the REAL phase of the cycle at that moment (HUNT=OBSERVE, VALIDATOR GATE=DECIDE,
+ACT=ACT) and a **single global counter**: one +1 per orchestrator action, never per subagent tool call,
+and never reset per phase. The operator follows the loop through your lines, not through
+the agents' chat.
 
 ## Trivial cycles MAY run inline
 
