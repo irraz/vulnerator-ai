@@ -37,16 +37,9 @@ if [ -n "${BROWSER_VIEW_PROXY:-}" ]; then
   echo "[browser-view] browser proxy -> ${BROWSER_VIEW_PROXY}" >&2
 fi
 
-# Identification signature (Cairn/ARTEX-style, ON by default): when VULNERATOR_SIGNATURE is
-# set (non-empty), Chromium sends it as its User-Agent so the visible browser marks its own
-# traffic like every other HTTP surface of the stack. Empty/unset = Chromium's default UA.
-UA_ARGS=""
-if [ -n "${VULNERATOR_SIGNATURE:-}" ]; then
-  UA_ARGS="--user-agent=${VULNERATOR_SIGNATURE}"
-  echo "[browser-view] browser user-agent -> ${VULNERATOR_SIGNATURE}" >&2
-fi
-
 # 2) Chromium HEADED with remote debugging ONLY on loopback (the proxy re-exposes it).
+# The browser identifies itself as `VulneratorAI` on the wire — the stack's FIXED signature
+# (docker/kali/signature.py): identity, not configuration, always on.
 chromium \
   --no-sandbox --no-first-run --no-default-browser-check --disable-dev-shm-usage \
   --disable-infobars --disable-session-crashed-bubble --hide-crash-restore-bubble \
@@ -54,7 +47,8 @@ chromium \
   --disable-domain-reliability --disable-client-side-phishing-detection --metrics-recording-only \
   --disable-features=Translate,OptimizationHints,MediaRouter,CalculateNativeWinOcclusion \
   --remote-debugging-address=127.0.0.1 --remote-debugging-port=9223 \
-  --remote-allow-origins=* --ignore-certificate-errors $PROXY_ARGS $UA_ARGS \
+  --remote-allow-origins=* --ignore-certificate-errors $PROXY_ARGS \
+  --user-agent=VulneratorAI \
   --user-data-dir=/tmp/chrome-profile --window-position=0,0 --window-size="${RES%x*},${RES#*x}" \
   --start-maximized "file:///opt/browser-view/welcome.html" >/tmp/chromium.log 2>&1 &
 
