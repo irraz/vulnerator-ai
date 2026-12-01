@@ -160,3 +160,76 @@ def test_run_webtech_normaliza_url(monkeypatch):
     monkeypatch.setattr(wt, "_which", lambda b: None)
     out = wt.run_webtech("example.com")
     assert out["url"] == "https://example.com"
+
+
+# --------------------------------------------------------------- identification (UA)
+
+
+def _run_webtech_capturing(monkeypatch, signature):
+    """Runs ``run_webtech`` with every binary present, capturing the argv of each _run call.
+
+    The fake ``_run`` also creates the JSON output files (whatweb/wpscan write to a path) so
+    the parse step does not record a spurious error.
+    """
+    captured: list[list[str]] = []
+    monkeypatch.setattr(wt, "_which", lambda b: "/usr/bin/" + b)
+    monkeypatch.setenv("VULNERATOR_SIGNATURE", signature)
+
+    def fake_run(cmd, timeout):
+        captured.append(list(cmd))
+        for arg in cmd:
+            # whatweb writes to --log-json=PATH; wpscan takes the bare path after -o.
+            path = arg.split("=", 1)[1] if str(arg).startswith("--log-json=") else arg
+            if isinstance(path, str) and path.endswith(".json"):
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write("[]")
+        return 0, "[]", ""
+
+    monkeypatch.setattr(wt, "_run", fake_run)
+    out = wt.run_webtech("https://example.com")
+    return out, captured
+
+
+def test_run_webtech_signature_ua_injected(monkeypatch):
+    # Signature set: the three tools are fired with the engagement's own user-agent.
+    out, captured = _run_webtech_capturing(
+        monkeypatch, "VulneratorAI/2.2.0 (+https://github.com/irraz/vulnerator-ai)"
+    )
+    assert out["status"] == "done"
+    sig = "VulneratorAI/2.2.0 (+https://github.com/irraz/vulnerator-ai)"
+    whatweb_cmd = next(c for c in captured if c[0].endswith("whatweb"))
+    assert sig in whatweb_cmd
+    webanalyze_cmd = next(c for c in captured if c[0].endswith("webanalyze"))
+    assert f"User-Agent: {sig}" in webanalyze_cmd
+    wpscan_cmd = next(c for c in captured if c[0].endswith("wpscan"))
+    assert sig in wpscan_cmd
+
+
+def test_run_webtech_wpscan_never_random_user_agent(monkeypatch):
+    # --random-user-agent is NEVER fired again: it defeats defender attribution.
+    out, captured = _run_webtech_capturing(
+        monkeypatch, "VulneratorAI/2.2.0 (+https://github.com/irraz/vulnerator-ai)"
+    )
+    assert out["status"] == "done"
+    for cmd in captured:
+        assert "--random-user-agent" not in cmd
+
+
+def test_run_webtech_vacia_deja_default_de_cada_tool(monkeypatch):
+    # Empty signature = identification disabled: no UA flags at all (tool defaults).
+    out, captured = _run_webtech_capturing(monkeypatch, "")
+    assert out["status"] == "done"
+    whatweb_cmd = next(c for c in captured if c[0].endswith("whatweb"))
+    assert "-U" not in whatweb_cmd
+    webanalyze_cmd = next(c for c in captured if c[0].endswith("webanalyze"))
+    assert not any(str(a).startswith("User-Agent:") for a in webanalyze_cmd)
+    wpscan_cmd = next(c for c in captured if c[0].endswith("wpscan"))
+    assert "--user-agent" not in wpscan_cmd and "--random-user-agent" not in wpscan_cmd
+
+
+def test_signature_user_agent_leer_env(monkeypatch):
+    # Read at call time (not import time), trimmed; unset -> empty (disabled).
+    monkeypatch.delenv("VULNERATOR_SIGNATURE", raising=False)
+    assert wt.signature_user_agent() == ""
+    monkeypatch.setenv("VULNERATOR_SIGNATURE", "  VulneratorAI/x  ")
+    assert wt.signature_user_agent() == "VulneratorAI/x"
