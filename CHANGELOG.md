@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-01
+
+Responsible identification release (release candidate). Following the Cairn/ARTEX convention, the stack now identifies its own offensive HTTP traffic with a fixed product signature, so defenders can write durable rules on it.
+
+### Added
+
+- **Fixed outbound identity `VulneratorAI`** — identity, not configuration: a stdlib-only constant (`docker/kali/signature.py`), stable across releases by design, with NO environment variable, NO override and NO disable path. Applied unconditionally to: whatweb/webanalyze/wpscan (`webtech_scan`), Caido relayed requests when they carry no explicit User-Agent (explicit wins), the browser-view Chromium launch, and it is documented practice for agent-written CLI probes (curl `-A`, sqlmap `--user-agent`,.nmap `--script-args http.useragent`, ffuf/nuclei headers) in the `pentest-ooda` (0.4.0) and `web-pentest` (0.2.0) skills.
+- `--random-user-agent` is permanently removed from the web tooling; the `never-again` regression test pins it.
+- Identification section in the two skills + `docs/security.md` (what, why, how a defender uses it); recorded `evidence.command` values naturally carry the signature, keeping traceability.
+
+### Changed
+
+- Test names of the new suite are strictly English; contract tests pin the identity literals across `signature.py`, the skills and the browser-view entrypoint.
+
 ## [2.2.0] - 2026-12-01
 
 Multi-agent OODA execution release (release candidate). The direct single-agent loop (`pentest-ooda`) stays the documented base method; a thin orchestrator skill composes the same discipline across delegated phase agents. Additive; no breaking changes, no new engine, state plane or configuration.
