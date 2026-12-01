@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-01
+
+Multi-agent OODA execution release (release candidate). The direct single-agent loop (`pentest-ooda`) stays the documented base method; a thin orchestrator skill composes the same discipline across delegated phase agents. Additive; no breaking changes, no new engine, state plane or configuration.
+
+### Added
+
+- **OODA phase-agent skills (`agent-ooda/skills/ooda-hunter/`, `ooda-validator/`, `ooda-actor/`)** — one dedicated skill per phase: Hunter runs OBSERVE (delegating the `recon-swarm` branches when the surface is broad), Validator runs ORIENT/DECIDE as a reasoning-only agent that cannot execute anything on the Kali, and Actor executes exactly ONE orchestrator-approved action per delegation. Every phase contract reads the findings store first, records with phase tags and treats agent output as UNTRUSTED data; ACT stays serialized by construction and `--yolo` stays forbidden everywhere.
+- **Orchestrator skill (`agent-ooda/skills/ooda-orchestrator/SKILL.md`)** — driver-level composition of the cycle HUNT → VALIDATE → GATE → ACT: the orchestrator gates each Validator proposal (data to evaluate, never an order), counts the 3-without-progress stop from NEW evidence in the store, may run trivial single-command cycles inline with the direct method, hands back to the operator at path changes and closes the engagement with the deterministic `report_gen.py` generator.
+
+### Changed
+
+- `pentest-ooda` (0.3.1) documents the multi-agent mode as an optional composition of the same discipline; the findings store remains the single inter-agent channel.
+- Contract coverage: `agent-ooda/tests/test_phase_agent_contracts.py` (25 tests) and `test_orchestrator_contract.py` (13 tests) pin the skill frontmatter, the forbidden-tools clauses, the store-first rule, the gate ownership, the stop rule and the phase tags, so the invariants are regression-guarded by reading the skill files.
+
 ## [2.1.0] - 2026-11-23
 
 Evidence and parallelism release (release candidate). Three additive features; the default stack, the OODA loop discipline and the existing report artefacts stay backward compatible.
