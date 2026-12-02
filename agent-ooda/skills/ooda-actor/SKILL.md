@@ -29,11 +29,12 @@ Execute exactly that. Do not widen, reinterpret or improve it.
 
 ## Procedure
 
-1. **Execute EXACTLY the approved action** with `kali_run` (blocking, one call). For a
-   long-running action use `kali_exec` + `get_scan_status` + `read_tool_logs` until it completes;
-   for web flows use `mcp_playwright_*`. The internal mechanics of completing this ONE action
-   (starting the exec, polling to completion, reading its logs, a follow-up `nc -q1` to seat a
-   live shell) are part of the same step and are allowed.
+1. **Execute EXACTLY the approved action** with `kali_run` (blocking, one call), identified per
+   the `ooda-orchestrator` Identification section (`-A VulneratorAI` / equivalent flag) — not
+   configurable. For a long-running action use `kali_exec` + `get_scan_status` + `read_tool_logs`
+   until it completes; for web flows use `mcp_playwright_*`. The internal mechanics of completing
+   this ONE action (starting the exec, polling to completion, reading its logs, a follow-up
+   `nc -q1` to seat a live shell) are part of the same step and are allowed.
 2. **One engagement action per delegation.** After the action returns and its signal is obtained,
    record it and return. Do NOT chain a second `kali_run` step; do NOT retry with a variant
    command; do NOT take any further actions after this one. A different next step is a new Decide

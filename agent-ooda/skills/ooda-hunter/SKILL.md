@@ -39,7 +39,9 @@ instead.
    afterwards, right when a new collection is about to start.
 2. **Run `mcp_kali_server_info` first** to confirm the tool inventory you actually have.
 3. **Collect, read-only.** Your `kali_run` calls are collection commands (nmap, whatweb, nuclei,
-   ffuf, dns, curl GET), plus `prowler_scan` and `iam_enum` on cloud flanks. Record EVERY relevant
+   ffuf, dns, curl GET), plus `prowler_scan` and `iam_enum` on cloud flanks. Identify every one of
+   them per the `ooda-orchestrator` Identification section (`-A VulneratorAI` / equivalent flag) —
+   not configurable. Record EVERY relevant
    result with `mcp_kali_record_finding` as you go, not at the end:
    - `phase=observe`,
    - an honest `state` (`hypothesis` / `partial` / `confirmed` / `discarded`), faithful to the

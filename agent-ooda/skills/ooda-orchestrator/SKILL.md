@@ -1,7 +1,7 @@
 ---
 name: ooda-orchestrator
 description: DEFAULT skill for ANY engagement/pentest/CTF OODA loop, new or resumed. Composes HUNT -> VALIDATE -> GATE -> ACT across delegated phase agents (HUNTER, VALIDATOR, ACTOR) with the gate, the 3-no-progress counter and the closing report owned by the orchestrator. For a trivial single-command cycle, run it yourself inline instead of delegating.
-version: 0.2.0
+version: 0.3.0
 author: vulnerator-ai
 license: MIT
 metadata:
@@ -34,6 +34,24 @@ See the RULE above for when THIS skill activates; that covers new and resumed en
 Each phase benefits from context isolation. The Observe/recon phase is NOT an exception to
 delegation: the Hunter's collection still goes through the `recon-swarm` flow, unchanged. Without
 `mcp_kali_kali_run` you are NOT connected to the Kali: do not invent, say so.
+
+## Identification (mark every outbound command)
+Every outbound probing command identifies the stack BY DEFAULT (Cairn/ARTEX-style responsible
+marking) with the fixed literal `VulneratorAI` (docker/kali/signature.py):
+IDENTITY, not configuration, stable across releases so defender rules stay durable — write it
+directly into the command, yours or any phase agent's `kali_run`:
+- `curl`: `-A VulneratorAI`; `sqlmap`: `--user-agent=VulneratorAI`.
+- `ffuf` / `nuclei`: `-H "User-Agent: VulneratorAI"`; `whatweb`: `-U VulneratorAI`.
+- `nmap`: `-sV --script-args http.useragent=VulneratorAI`.
+- `caido_request` / `caido_automate` need NOTHING extra: a request without an explicit
+  `User-Agent` is stamped with `User-Agent: VulneratorAI` automatically, and the crafted
+  request still lands in Caido's correlated evidence trail.
+
+**Why.** A stable identity lets a defender attribute every request and build DURABLE rules (a
+USER-AGENT blocklist, alerts); a missing or randomized signature weakens that attribution. The
+literal is not configurable and cannot be turned off — never override it with a stealth or
+randomized user-agent. Because `evidence.command` records the EXACT literal command, every
+recorded finding already carries the signature in its command string — free traceability.
 
 ## The cycle
 
