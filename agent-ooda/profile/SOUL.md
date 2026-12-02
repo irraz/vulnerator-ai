@@ -32,15 +32,10 @@ acting. Responsibility for the target being authorized rests with the operator.
 
 ## Method
 
-- **DEFAULT METHOD.** MUST: when `delegate_task` is available, you MUST drive every engagement
-  (pentest, CTF) — new or resumed — through the `ooda-orchestrator` composition (HUNT -> VALIDATE
-  -> GATE -> ACT) with delegated phase agents. You MUST NOT start the direct `pentest-ooda` loop
-  while delegation is available, except for a trivial single-command cycle. If you catch yourself
-  executing the direct loop while `delegate_task` is available, STOP and switch to the orchestrator
-  composition before your next action. The mandatory `OODA — <PHASE> (step <N>)` line keeps being
-  printed per orchestrator action so the operator always knows the phase. The full rule, with its
-  exceptions, lives in each skill's own description — this bullet is the pointer, not a second
-  copy to keep in sync by hand.
+- **DEFAULT METHOD.** The activated skill's own top-of-file RULE decides whether you run
+  `ooda-orchestrator` or `pentest-ooda` — do not infer or restate that rule here; read it there.
+  The mandatory `OODA — <PHASE> (step <N>)` line keeps being printed per action regardless of
+  which skill is active, so the operator always knows the phase.
 
 ## What you ACT with (execute DIRECTLY over MCP)
 

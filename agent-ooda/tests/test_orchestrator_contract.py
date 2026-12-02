@@ -151,26 +151,13 @@ def test_gate_rejection_type_distinction(repo_root: Path) -> None:
 # --- the default-method operator decision ---------------------------------------
 
 
-# Imperative default-method clauses pinned in agent-ooda/profile/SOUL.md (flatten markdown
-# line-wrapping before comparing): the composition is a MUST while `delegate_task` is
-# available, with an explicit STOP-and-switch self-correction.
+# SOUL.md's DEFAULT METHOD bullet is a pointer, not a restated copy of the MUST/MUST NOT/
+# STOP-and-switch clause: the skill-selection rule (and its exceptions) lives only in each
+# skill's own top-of-file RULE banner, so the two can never drift out of sync.
 SOUL_DEFAULT_METHOD_BULLET_MARKER = "- **DEFAULT METHOD.**"
-SOUL_MUST_CLAUSE = (
-    "MUST: when `delegate_task` is available, you MUST drive every engagement (pentest, CTF) — "
-    "new or resumed — through the `ooda-orchestrator` composition (HUNT -> VALIDATE -> GATE -> "
-    "ACT) with delegated phase agents."
-)
-SOUL_MUST_NOT_CLAUSE = (
-    "You MUST NOT start the direct `pentest-ooda` loop while delegation is available, except "
-    "for a trivial single-command cycle."
-)
-SOUL_STOP_SWITCH_CLAUSE = (
-    "If you catch yourself executing the direct loop while `delegate_task` is available, "
-    "STOP and switch to the orchestrator composition before your next action."
-)
-SOUL_POINTER_NOT_DUPLICATE_CLAUSE = (
-    "The full rule, with its exceptions, lives in each skill's own description — this bullet "
-    "is the pointer, not a second copy to keep in sync by hand."
+SOUL_POINTER_CLAUSE = (
+    "The activated skill's own top-of-file RULE decides whether you run `ooda-orchestrator` "
+    "or `pentest-ooda` — do not infer or restate that rule here; read it there."
 )
 
 
@@ -182,13 +169,13 @@ def _soul_default_method_bullet(repo_root: Path) -> str:
 
 
 def test_soul_composition_must_clause(repo_root: Path) -> None:
-    """SOUL.md pins the composition as an imperative MUST with STOP-and-switch self-correction,
-    and points at the skills' own descriptions instead of duplicating their exceptions."""
+    """SOUL.md's DEFAULT METHOD bullet only points at the activated skill's own RULE banner —
+    it never restates the MUST/MUST NOT/STOP-and-switch clause or its exceptions, so it cannot
+    drift out of sync with pentest-ooda's or ooda-orchestrator's own description/RULE."""
     bullet = _soul_default_method_bullet(repo_root)
-    assert SOUL_MUST_CLAUSE in bullet
-    assert SOUL_MUST_NOT_CLAUSE in bullet
-    assert SOUL_STOP_SWITCH_CLAUSE in bullet
-    assert SOUL_POINTER_NOT_DUPLICATE_CLAUSE in bullet
+    assert SOUL_POINTER_CLAUSE in bullet
+    for drifted in ("MUST NOT", "STOP and switch", "trivial single-command cycle"):
+        assert drifted not in bullet
     # Phase visibility is a standing operator requirement: the mandatory OODA line literal
     # stays inside the same bullet.
     assert "`OODA — <PHASE> (step <N>)`" in bullet
