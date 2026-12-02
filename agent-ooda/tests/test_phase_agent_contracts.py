@@ -66,22 +66,14 @@ PHASE_SKILLS: dict[str, dict] = {
 # (e.g. test_signature_contract) IMPORT this constant instead of re-pinning the literal.
 PENTEST_OODA_VERSION = "0.4.2"
 
-# Imperative default-method clauses of pentest-ooda's Procedure, pinned verbatim (flatten
-# markdown line-wrapping before comparing): the composition is a MUST while delegation is
-# available, with an explicit STOP-and-switch self-correction.
-PENTEST_OODA_MUST_CLAUSE = (
-    "MUST: when `delegate_task` is available, you MUST drive every engagement (pentest, CTF) "
-    "through the `ooda-orchestrator` composition (HUNT -> VALIDATE -> GATE -> ACT) with "
-    "delegated phase agents"
+# The Procedure's "Method selection (default)" paragraph is a pointer back to the top-of-file
+# RULE banner (no restated MUST/MUST NOT/STOP-and-switch prose): pinned verbatim.
+PENTEST_OODA_METHOD_SELECTION_POINTER = (
+    "See the RULE above — it already covers this skill's own activation."
 )
-PENTEST_OODA_MUST_NOT_CLAUSE = (
-    "You MUST NOT start THIS direct loop while delegation is available, except for a trivial "
-    "single-command cycle."
-)
-PENTEST_OODA_STOP_SWITCH_CLAUSE = (
-    "If you catch yourself executing this direct loop while `delegate_task` is available, "
-    "STOP and switch to the orchestrator composition before your next action."
-)
+# The Multi-agent mode section is likewise a pointer, not a second copy of the default-method
+# fact.
+PENTEST_OODA_MULTI_AGENT_POINTER = "See the RULE above for when THIS skill activates."
 
 # The top-of-file RULE banner (after frontmatter) that demotes pentest-ooda to fallback-only.
 # (the markdown blockquote carries a `>` at the start of each wrapped line, preserved here
@@ -230,32 +222,32 @@ def test_pentest_ooda_multi_agent_mode_pointer(repo_root: Path) -> None:
     _, fm, body = _load_skill(repo_root, "pentest-ooda")
     assert fm["version"] == PENTEST_OODA_VERSION
     assert "## Multi-agent mode" in body
+    assert PENTEST_OODA_MULTI_AGENT_POINTER in body
     assert "`ooda-orchestrator`" in body
     for name in ("ooda-hunter", "ooda-validator", "ooda-actor"):
         assert f"`{name}`" in body
     # Operator decisions reflected in Phase 1: one gated Actor action per cycle,
     # a single global counter, and the trivial-cycle inline allowance.
-    assert "ONE orchestrator-approved action" in body
-    assert "single global" in body
-    assert "MAY" in body and "inline" in body
+    section = body.split("## Multi-agent mode", 1)[1]
+    flat = " ".join(section.split())
+    assert "ONE orchestrator-approved action" in flat
+    assert "single global" in flat
+    assert "MAY" in flat and "inline" in flat
 
 
 def test_pentest_ooda_default_method_lives_in_procedure(repo_root: Path) -> None:
-    """The composed method is a MUST for the direct loop, with STOP-and-switch self-correction."""
+    """The Procedure's method-selection paragraph is a pointer back to the top-of-file RULE
+    banner, not a second copy of the MUST/MUST NOT/STOP-and-switch clause."""
     _, fm, body = _load_skill(repo_root, "pentest-ooda")
     assert fm["version"] == PENTEST_OODA_VERSION
     # The method decision must live INSIDE the Procedure section, not only in Multi-agent mode.
     procedure = body.split("## Procedure", 1)[1].split("\n## ", 1)[0]
     flat = " ".join(procedure.split())
     assert "Method selection (default)." in procedure
-    assert PENTEST_OODA_MUST_CLAUSE in flat
-    assert PENTEST_OODA_MUST_NOT_CLAUSE in flat
-    assert PENTEST_OODA_STOP_SWITCH_CLAUSE in flat
-    # The recon phase is not an exception to delegation: recon-swarm flow unchanged.
-    assert "the `recon-swarm` flow delegating collection stays unchanged" in flat
+    assert PENTEST_OODA_METHOD_SELECTION_POINTER in flat
     assert "mandatory `OODA — <PHASE> (step <N>)` line is printed per orchestrator action" in flat
-    # And the Multi-agent mode section states the new default outright.
-    assert "DEFAULT method of an engagement is the composed one" in body
+    # And the Multi-agent mode section is a pointer too, not a restated default-method fact.
+    assert PENTEST_OODA_MULTI_AGENT_POINTER in body
 
 
 def test_readme_indexes_the_three_phase_skills(repo_root: Path) -> None:

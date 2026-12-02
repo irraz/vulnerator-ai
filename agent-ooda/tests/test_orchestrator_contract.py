@@ -195,19 +195,17 @@ def test_soul_composition_must_clause(repo_root: Path) -> None:
 
 
 def test_default_method_clause(repo_root: Path) -> None:
-    """The operator decision: the composition is the DEFAULT while delegate_task is available,
-    for both a new engagement and a resumed one."""
+    """The DEFAULT METHOD section is a pointer back to the top-of-file RULE banner (no
+    restated MUST/MUST NOT/STOP-and-switch prose), keeping only the non-duplicate operational
+    content: the recon phase is not an exception to delegation."""
     _, _, body = _load_skill(repo_root)
     assert "## DEFAULT METHOD" in body
-    assert "This composition is the DEFAULT method of the engagement" in body
-    assert "when `delegate_task` is available" in body
-    assert "drive every engagement (pentest or CTF) through THIS skill" in body
-    assert "This applies the SAME\nway to a brand-new engagement and to a RESUMED one" in body
-    assert "The direct single-agent method (`pentest-ooda`) is only the fallback" in body
-    assert "trivial cycle (below) or when `delegate_task` is not available" in body
+    section = body.split("## DEFAULT METHOD", 1)[1].split("\n## ", 1)[0]
+    assert "See the RULE above for when THIS skill activates" in section
+    assert "new and resumed engagements alike" in section
     # The recon phase is not an exception to delegation: recon-swarm flow unchanged.
-    assert "The Observe/recon phase is\nNOT an exception to delegation" in body
-    assert "recon-swarm" in body
+    assert "The Observe/recon phase is NOT an exception to\ndelegation" in section
+    assert "recon-swarm" in section
 
 
 # --- phase visibility ------------------------------------------------------------
