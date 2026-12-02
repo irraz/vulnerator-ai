@@ -19,12 +19,11 @@ ORCHESTRATOR = "ooda-orchestrator"
 
 EXPECTED_FRONTMATTER: dict = {
     "name": ORCHESTRATOR,
-    "version": "0.1.1",
+    "version": "0.2.0",
     "author": "vulnerator-ai",
     "license": "MIT",
     "requires_tools": ["mcp_kali_kali_run"],
     "related_skills": [
-        "pentest-ooda",
         "ooda-hunter",
         "ooda-validator",
         "ooda-actor",
@@ -68,7 +67,7 @@ def test_frontmatter_contract(repo_root: Path) -> None:
 def test_related_skills_cover_every_topology_member(repo_root: Path) -> None:
     _, fm, _ = _load_skill(repo_root)
     related = fm["metadata"]["hermes"]["related_skills"]
-    for member in ("pentest-ooda", "recon-swarm", "ooda-report-handoff", "pentest-report",
+    for member in ("recon-swarm", "ooda-report-handoff", "pentest-report",
                    "ooda-hunter", "ooda-validator", "ooda-actor"):
         assert member in related, f"related_skills must wire {member}"
 
@@ -113,29 +112,29 @@ def test_three_no_progress_stop(repo_root: Path) -> None:
 
 def test_description_triggers_on_engagement_prompts(repo_root: Path) -> None:
     """The frontmatter description must win activation over engagement/pentest/CTF prompts,
-    unambiguously claiming the default for both new and resumed engagements, and pointing at
-    the same three pentest-ooda exceptions pentest-ooda grants itself so the two descriptions
-    stay mutually exclusive (including the explicit-operator-naming case)."""
+    unambiguously claiming the default for both new and resumed engagements, and folding the
+    trivial-single-command-cycle case in as this skill's own inline allowance (no pointer to a
+    separate fallback skill)."""
     _, fm, _ = _load_skill(repo_root)
     description = fm["description"]
     assert "DEFAULT skill for ANY engagement/pentest/CTF OODA loop, new or resumed" in description
-    assert "pentest-ooda instead ONLY when the operator explicitly names pentest-ooda" in description
-    assert "trivial one-command cycle" in description
-    assert "delegate_task is unavailable" in description
+    assert "pentest-ooda" not in description
+    assert "trivial single-command cycle" in description
     for trigger in ("engagement", "pentest", "CTF", "default", "delegated phase agents"):
         assert trigger.lower() in description.lower(), f"description must carry {trigger!r}"
 
 
 def test_top_of_file_rule_banner(repo_root: Path) -> None:
     """The MUST/MUST NOT clause sits as a short literal rule at the very top of the file,
-    right after the frontmatter — before any other content. (The blockquote carries a `>` at
-    the start of each wrapped line, preserved here because the test flattens whitespace only,
-    not blockquote markers.)"""
+    right after the frontmatter — before any other content, folding the trivial-single-command
+    exception in as a one-line judgment call rather than pointing at a separate skill. (The
+    blockquote carries a `>` at the start of each wrapped line, preserved here because the test
+    flattens whitespace only, not blockquote markers.)"""
     _, _, body = _load_skill(repo_root)
     flat = " ".join(body.split())
     assert flat.startswith("> **RULE: this is the DEFAULT skill for every engagement")
-    assert "Use `pentest-ooda` instead ONLY when the operator explicitly > names `pentest-ooda`" in flat
-    assert "for a trivial one-command cycle, or when `delegate_task` is > unavailable.**" in flat
+    assert "pentest-ooda" not in flat
+    assert "one-line > judgment call, not a different skill" in flat
     assert body.index("> **RULE:") < body.index("# The multi-agent OODA cycle")
 
 
@@ -153,13 +152,14 @@ def test_gate_rejection_type_distinction(repo_root: Path) -> None:
 # --- the default-method operator decision ---------------------------------------
 
 
-# SOUL.md's DEFAULT METHOD bullet is a pointer, not a restated copy of the MUST/MUST NOT/
-# STOP-and-switch clause: the skill-selection rule (and its exceptions) lives only in each
-# skill's own top-of-file RULE banner, so the two can never drift out of sync.
+# SOUL.md's DEFAULT METHOD bullet states `ooda-orchestrator` as the only engagement-loop
+# skill now; the trivial-single-command-cycle exception is a pointer into that skill's own
+# RULE banner, not a restated copy of it, so the two can never drift out of sync.
 SOUL_DEFAULT_METHOD_BULLET_MARKER = "- **DEFAULT METHOD.**"
 SOUL_POINTER_CLAUSE = (
-    "The activated skill's own top-of-file RULE decides whether you run `ooda-orchestrator` "
-    "or `pentest-ooda` — do not infer or restate that rule here; read it there."
+    "`ooda-orchestrator` is how every engagement runs now, new or resumed — read its own "
+    "top-of-file RULE for the one exception: a single trivial one-command cycle, which it runs "
+    "inline itself, not a different skill."
 )
 
 
@@ -171,12 +171,13 @@ def _soul_default_method_bullet(repo_root: Path) -> str:
 
 
 def test_soul_composition_must_clause(repo_root: Path) -> None:
-    """SOUL.md's DEFAULT METHOD bullet only points at the activated skill's own RULE banner —
-    it never restates the MUST/MUST NOT/STOP-and-switch clause or its exceptions, so it cannot
-    drift out of sync with pentest-ooda's or ooda-orchestrator's own description/RULE."""
+    """SOUL.md's DEFAULT METHOD bullet names `ooda-orchestrator` as the only engagement-loop
+    skill and points at its own RULE banner for the trivial-cycle exception, never restating the
+    MUST/MUST NOT/STOP-and-switch clause, and never mentioning pentest-ooda as a choice."""
     bullet = _soul_default_method_bullet(repo_root)
     assert SOUL_POINTER_CLAUSE in bullet
-    for drifted in ("MUST NOT", "STOP and switch", "trivial single-command cycle"):
+    assert "pentest-ooda" not in bullet
+    for drifted in ("MUST NOT", "STOP and switch"):
         assert drifted not in bullet
     # Phase visibility is a standing operator requirement: the mandatory OODA line literal
     # stays inside the same bullet.
@@ -222,13 +223,15 @@ def test_single_global_counter_clause(repo_root: Path) -> None:
 
 
 def test_trivial_cycle_may_inline(repo_root: Path) -> None:
-    """The inline allowance is pinned as the skill's full granting clause, not a weak 'MAY' pin."""
+    """The inline allowance is pinned as the skill's own granting clause: a one-line judgment
+    call folded into this skill, not a pointer to a separate fallback skill."""
     _, _, body = _load_skill(repo_root)
     flattened = " ".join(body.split())
-    assert ("you MAY skip the HUNTER and VALIDATOR delegations and run the cycle INLINE with "
-            "the direct `pentest-ooda` method") in flattened
+    assert ("just run it yourself: skip the HUNTER and VALIDATOR delegations and execute the "
+            "cycle INLINE") in flattened
+    assert "This is a one-line judgment call, not a different skill." in flattened
     assert "trivial" in body.lower()
-    assert "pentest-ooda" in body  # the direct method is the inline base
+    assert "pentest-ooda" not in body
 
 
 # --- operator handoff ----------------------------------------------------------
@@ -280,15 +283,7 @@ def test_scope_and_evidence_invariants_pinned(repo_root: Path) -> None:
     assert "confirmed` requires reproducible evidence" in body
 
 
-def test_referenced_tools_exist_in_pentest_ooda_quick_reference(repo_root: Path) -> None:
-    """Every mcp_kali_* tool cited by the skill must exist in pentest-ooda's Quick Reference."""
-    _, _, body = _load_skill(repo_root)
-    raw_pentest = (repo_root / "agent-ooda" / "skills" / "pentest-ooda" / "SKILL.md").read_text(
-        encoding="utf-8"
-    )
-    match = re.match(r"\A---\n(.*?)\n---\n(.*)\Z", raw_pentest, re.DOTALL)
-    assert match, "pentest-ooda SKILL.md must start with a --- frontmatter block"
-    referenced = set(re.findall(r"`mcp_kali_[a-z_]+`", body))
-    for tool in referenced:
-        assert tool in raw_pentest, f"{tool} must be documented in pentest-ooda's Quick Reference"
-    assert referenced  # the skill must reference the real MCP surface
+def test_pentest_ooda_no_longer_exists(repo_root: Path) -> None:
+    """pentest-ooda is disabled by removing its directory entirely, so it never reaches
+    Hermes's skill index (_skills_prompt() only lists skills discoverable on disk)."""
+    assert not (repo_root / "agent-ooda" / "skills" / "pentest-ooda").exists()

@@ -139,7 +139,7 @@ def test_native_toolsets_trimmed(profile_config_path: Path) -> None:
     assert isinstance(toolsets, list), "toolsets must be a LIST of bundles (not a dict)"
     assert toolsets == ["kali", "playwright", "todo", "kanban", "skills"], (
         "the bundles are the two MCPs (kali + playwright) + todo/kanban, plus `skills` (re-enabled "
-        "so the OODA driver sees the pentest-ooda/ooda-orchestrator skill index), without the rest "
+        "so the OODA driver sees the ooda-orchestrator skill index), without the rest "
         "of the native toolsets"
     )
     disabled = cfg.get("agent", {}).get("disabled_toolsets", [])

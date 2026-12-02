@@ -1,22 +1,21 @@
 ---
 name: ooda-orchestrator
-description: DEFAULT skill for ANY engagement/pentest/CTF OODA loop, new or resumed, whenever delegate_task is available. Composes HUNT -> VALIDATE -> GATE -> ACT across delegated phase agents (HUNTER, VALIDATOR, ACTOR) with the gate, the 3-no-progress counter and the closing report owned by the orchestrator. Use pentest-ooda instead ONLY when the operator explicitly names pentest-ooda, for a trivial one-command cycle, or when delegate_task is unavailable.
-version: 0.1.1
+description: DEFAULT skill for ANY engagement/pentest/CTF OODA loop, new or resumed. Composes HUNT -> VALIDATE -> GATE -> ACT across delegated phase agents (HUNTER, VALIDATOR, ACTOR) with the gate, the 3-no-progress counter and the closing report owned by the orchestrator. For a trivial single-command cycle, run it yourself inline instead of delegating.
+version: 0.2.0
 author: vulnerator-ai
 license: MIT
 metadata:
   hermes:
     tags: [Security, Pentest, OODA, Orchestration, Delegation]
-    related_skills: [pentest-ooda, ooda-hunter, ooda-validator, ooda-actor, recon-swarm, ooda-report-handoff, pentest-report]
+    related_skills: [ooda-hunter, ooda-validator, ooda-actor, recon-swarm, ooda-report-handoff, pentest-report]
     # Conditional activation: appears when the Kali MCP's main ACTION tool is present;
     # the orchestrator needs it to confirm MCP presence and to run the closing report.
     requires_tools: [mcp_kali_kali_run]
 ---
 
-> **RULE: this is the DEFAULT skill for every engagement, new or resumed, whenever
-> `delegate_task` is available. Use `pentest-ooda` instead ONLY when the operator explicitly
-> names `pentest-ooda`, for a trivial one-command cycle, or when `delegate_task` is
-> unavailable.**
+> **RULE: this is the DEFAULT skill for every engagement, new or resumed. For a single trivial
+> one-command cycle, just run it yourself — see "Trivial cycles" below; that is a one-line
+> judgment call, not a different skill.**
 
 # The multi-agent OODA cycle (orchestrator)
 
@@ -34,8 +33,7 @@ the gate owner, and the ACTOR executes only what you approved.
 See the RULE above for when THIS skill activates; that covers new and resumed engagements alike.
 Each phase benefits from context isolation. The Observe/recon phase is NOT an exception to
 delegation: the Hunter's collection still goes through the `recon-swarm` flow, unchanged. Without
-`mcp_kali_kali_run` you are NOT connected to the Kali: do not invent, say so; where `delegate_task`
-is not available, the trivial inline cycle with the direct method covers the engagement.
+`mcp_kali_kali_run` you are NOT connected to the Kali: do not invent, say so.
 
 ## The cycle
 
@@ -70,8 +68,8 @@ is not available, the trivial inline cycle with the direct method covers the eng
    privilege escalation, or a materially changed surface picture). Zero-result searches, failed
    exploits, discarded LPE techniques and "new environment info" without an actionable vector are
    NO progress. Count only store evidence, never subagent narration. At 3: stop, classify the
-   stop with the `stop_reason` table in `pentest-ooda` (`exhausted` / `blocked` /
-   `path-exhausted`) — operator handoff — and wait for instruction.
+   stop with the `stop_reason` table below (`exhausted` / `blocked` / `path-exhausted`) —
+   operator handoff — and wait for instruction.
 7. **Iterate** to step 2 (or 3 when coverage is already sufficient).
 8. **CLOSING.** On operator stop order or full exhaustion, generate the closing report (below).
 
@@ -85,13 +83,27 @@ for YOUR actions (delegating, gating, dispatching, checking progress) with the R
 cycle at that moment (HUNT=OBSERVE, VALIDATOR GATE=DECIDE, ACT=ACT) and a **single global counter**: one +1 per orchestrator action, never per subagent tool call,
 and never reset per phase. The operator follows the loop through your lines, not the agents' chat.
 
+## Stop-reason classification (step 6)
+
+A single global "3-without-progress" count is not enough to decide HOW to resume: tag the stop
+with exactly one `stop_reason` so the next pass reads WHY it stopped, not just THAT it stopped.
+
+| `stop_reason` | Meaning | What happened | Next-pass action |
+|---|---|---|---|
+| `exhausted` | Ran out of budget/steps mid-progress | The path was producing real evidence when the count/budget hit its limit | Continue the SAME path from the last recorded evidence |
+| `blocked` | Never really ran | An external failure (auth, network, missing tool) stopped the path before it produced evidence | Re-dispatch the SAME action unchanged, or escalate if the block repeats |
+| `path-exhausted` | 3-strikes on this path | 3 consecutive steps on this path with zero NEW store evidence | Discard this path; pick a DIFFERENT candidate at the next Decide |
+
+Record the chosen `stop_reason` in the handoff summary (and, if recording a checkpoint finding,
+in its payload). This is best-effort classification, not a store-enforced field.
+
 ## Trivial cycles MAY run inline
 
-For a TRIVIAL cycle — a single known command, no ambiguity, no open question —
-you MAY skip the HUNTER and VALIDATOR delegations and run the cycle INLINE with
-the direct `pentest-ooda` method (observe, decide, gate yourself as usual, act, record). Never use
-the inline allowance to bypass the GATE or the 3-no-progress rule: inline or delegated, the same
-discipline applies. When in doubt, delegate.
+For a TRIVIAL cycle — a single known command, no ambiguity, no open question — just run it
+yourself: skip the HUNTER and VALIDATOR delegations and execute the cycle INLINE (observe, decide,
+gate yourself as usual, act, record). This is a one-line judgment call, not a different skill.
+Never use the inline allowance to bypass the GATE or the 3-no-progress rule: inline or delegated,
+the same discipline applies. When in doubt, delegate.
 
 ## Operator handoff
 

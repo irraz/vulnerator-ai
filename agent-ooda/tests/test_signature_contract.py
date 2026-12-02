@@ -15,24 +15,10 @@ from pathlib import Path
 
 import yaml
 
-from test_phase_agent_contracts import PENTEST_OODA_VERSION  # shared single version pin
-
-PENTEST_OODA = "pentest-ooda"
 WEB_PENTEST = "web-pentest"
 
 # Skills that MUST carry the Identification section, and the exact clauses pinned in each.
 SKILL_CLAUSES: dict[str, list[str]] = {
-    PENTEST_OODA: [
-        "## Identification (mark every outbound command)",
-        "IDENTITY, not configuration",
-        "-A VulneratorAI",
-        "--user-agent=VulneratorAI",
-        '-H "User-Agent: VulneratorAI"',
-        "-U VulneratorAI",
-        "http.useragent=VulneratorAI",
-        "missing or randomized signature weakens",
-        "evidence.command",
-    ],
     WEB_PENTEST: [
         "## Identification (mark every outbound command)",
         "IDENTITY, not configuration",
@@ -60,9 +46,7 @@ def _load_skill(repo_root: Path, name: str) -> tuple[Path, dict, str]:
 
 
 def test_signature_skill_versions_stay_pinned(repo_root):
-    _, fm_ooda, _ = _load_skill(repo_root, PENTEST_OODA)
     _, fm_web, _ = _load_skill(repo_root, WEB_PENTEST)
-    assert fm_ooda["name"] == PENTEST_OODA and fm_ooda["version"] == PENTEST_OODA_VERSION
     assert fm_web["name"] == WEB_PENTEST and fm_web["version"] == "0.2.0"
 
 
@@ -77,7 +61,6 @@ def test_signature_sections_and_clauses_pinned_verbatim(repo_root):
 def test_signature_sections_precede_the_procedure(repo_root):
     # The guidance sits with the other command-shaping discipline, before the procedure body.
     for name, next_section in (
-        (PENTEST_OODA, "## Procedure (control loop)"),
         (WEB_PENTEST, "## Phases"),
     ):
         _path, _fm, body = _load_skill(repo_root, name)

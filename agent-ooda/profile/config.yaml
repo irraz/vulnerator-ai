@@ -154,12 +154,12 @@ toolsets:
 # (e.g. "enumerate this whole /24 and summarize") to a SUBAGENT with FRESH context, which inherits the
 # parent's toolsets (`kali`+`playwright` -> `mcp_kali_*`/`mcp_playwright_*`) and ONLY returns its
 # final summary to the driver. That way the
-# OODA loop's context is not bloated with the raw output of long branches. See the `pentest-ooda` skill
-# (delegation section). Verified: delegation.md (delegate_task = isolated context + inherited
+# OODA loop's context is not bloated with the raw output of long branches. See the `ooda-orchestrator`
+# skill (delegation section). Verified: delegation.md (delegate_task = isolated context + inherited
 # toolset + only the summary returns to the parent).
 agent:
 # TRADE-OFF (`skills` toolset, re-enabled above): the operator wants the OODA driver to see the
-# `pentest-ooda`/`ooda-orchestrator` skill index (so it can choose delegation deterministically —
+# `ooda-orchestrator` skill index (so it can choose delegation deterministically —
 # see .agents/tasks/skill-activation-runtime-failure-rootcause.md) WITHOUT the agent being able to
 # create/edit/delete its own skill files (`skill_manage`) at runtime. Investigated conclusively,
 # from Hermes v0.23.6's own source inside the running container, whether that split is possible:

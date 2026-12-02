@@ -7,15 +7,15 @@ license: MIT
 metadata:
   hermes:
     tags: [Security, Pentest, Recon, Parallelism, Delegation, OODA]
-    related_skills: [pentest-ooda]
+    related_skills: [ooda-orchestrator]
     # Conditional activation: appears when the Kali MCP's raw shell tool is present,
-    # the same surface pentest-ooda needs to execute the branches it delegates.
+    # the same surface ooda-orchestrator needs to execute the branches it delegates.
     requires_tools: [mcp_kali_kali_run]
 ---
 
 # Parallel recon swarm for a broad OBSERVE
 
-Procedure knowledge for the **OBSERVE** phase of `pentest-ooda` when the target surface is broad
+Procedure knowledge for the **OBSERVE** phase of `ooda-orchestrator` when the target surface is broad
 enough to split. There is NO engine, NO scheduler and NO new state: you, the driver, partition the
 surface, launch one bounded `delegate_task` branch per piece, and fold what the workers recorded
 into ORIENT. The loop's decision stays yours.

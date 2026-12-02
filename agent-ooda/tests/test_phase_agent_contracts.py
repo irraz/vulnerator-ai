@@ -23,7 +23,7 @@ PHASE_SKILLS: dict[str, dict] = {
     "ooda-hunter": {
         "version": "0.1.0",
         "requires_tools": ["mcp_kali_kali_run"],
-        "related_skills": ["pentest-ooda", "recon-swarm", "ooda-validator"],
+        "related_skills": ["ooda-orchestrator", "recon-swarm", "ooda-validator"],
         "phase_tag": "phase=observe",
         "forbidden_clauses": [
             "No `kali_exec`",
@@ -62,32 +62,9 @@ PHASE_SKILLS: dict[str, dict] = {
 }
 
 
-# Single pinned version for the Identification-teaching driver skill. Other tests
-# (e.g. test_signature_contract) IMPORT this constant instead of re-pinning the literal.
-PENTEST_OODA_VERSION = "0.4.2"
-
-# The Procedure's "Method selection (default)" paragraph is a pointer back to the top-of-file
-# RULE banner (no restated MUST/MUST NOT/STOP-and-switch prose): pinned verbatim.
-PENTEST_OODA_METHOD_SELECTION_POINTER = (
-    "See the RULE above — it already covers this skill's own activation."
-)
-# The Multi-agent mode section is likewise a pointer, not a second copy of the default-method
-# fact.
-PENTEST_OODA_MULTI_AGENT_POINTER = "See the RULE above for when THIS skill activates."
-
-# The top-of-file RULE banner (after frontmatter) that demotes pentest-ooda to fallback-only.
-# (the markdown blockquote carries a `>` at the start of each wrapped line, preserved here
-# because the test flattens whitespace only, not blockquote markers)
-PENTEST_OODA_TOP_RULE = (
-    "RULE: use `ooda-orchestrator` instead, unless one of these three applies — operator "
-    "explicitly > named THIS skill; a single trivial one-command cycle; `delegate_task` is "
-    "unavailable. If none > applies, STOP and switch to `ooda-orchestrator` before your next "
-    "action."
-)
-
-# The stop-reason classification table (item 3 of the cleanup): three mutually exclusive
-# reasons, each with its own next-pass action.
-PENTEST_OODA_STOP_REASONS = ("exhausted", "blocked", "path-exhausted")
+# The stop-reason classification table (folded into ooda-orchestrator now that pentest-ooda is
+# disabled): three mutually exclusive reasons, each with its own next-pass action.
+ORCHESTRATOR_STOP_REASONS = ("exhausted", "blocked", "path-exhausted")
 
 
 # --- helpers -----------------------------------------------------------------
@@ -173,81 +150,26 @@ def test_never_yolo_phrase(repo_root: Path, name: str) -> None:
     assert "NEVER `--yolo`" in body
 
 
-# --- the direct method remains the reference ---------------------------------
+# --- pentest-ooda disabled; its stop-reason table now lives in ooda-orchestrator -------
 
 
-def test_pentest_ooda_version_bumped(repo_root: Path) -> None:
-    _, fm, _ = _load_skill(repo_root, "pentest-ooda")
-    assert fm["version"] == PENTEST_OODA_VERSION
+def test_pentest_ooda_removed(repo_root: Path) -> None:
+    """pentest-ooda is disabled by removing its directory entirely (the mechanism Hermes's own
+    _skills_prompt() respects: only skills discoverable on disk reach the Level-0 index)."""
+    assert not (repo_root / "agent-ooda" / "skills" / "pentest-ooda").exists()
 
 
-def test_pentest_ooda_description_is_fallback_only(repo_root: Path) -> None:
-    """The description itself must demote pentest-ooda so it stops competing with the
-    orchestrator on generic engagement prompts: FALLBACK-ONLY, naming the three activation
-    exceptions explicitly."""
-    _, fm, _ = _load_skill(repo_root, "pentest-ooda")
-    description = fm["description"]
-    assert "FALLBACK-ONLY" in description
-    assert "ooda-orchestrator" in description
-    assert "normal or resumed engagement" in description
-    for exception in ("operator explicitly names this skill", "single trivial one-command cycle",
-                       "delegate_task is unavailable"):
-        assert exception in description, f"description must carry the exception {exception!r}"
-
-
-def test_pentest_ooda_top_of_file_rule(repo_root: Path) -> None:
-    """The MUST/MUST NOT clause sits as a short literal rule at the very top of the file,
-    right after the frontmatter — before any other content."""
-    _, _, body = _load_skill(repo_root, "pentest-ooda")
-    flat = " ".join(body.split())
-    assert flat.startswith("> **RULE:")
-    assert PENTEST_OODA_TOP_RULE in flat
-    # The RULE banner precedes the H1 heading and every other section.
-    assert body.index("> **RULE:") < body.index("# Direct OODA loop")
-
-
-def test_pentest_ooda_stop_reason_classification(repo_root: Path) -> None:
-    """Item 3 of the cleanup: stop-reason classification replaces the bare 3-no-progress
-    counter with three distinct causes, each carrying its own next-pass action."""
-    _, _, body = _load_skill(repo_root, "pentest-ooda")
+def test_orchestrator_stop_reason_classification(repo_root: Path) -> None:
+    """The stop-reason classification (folded in from the former pentest-ooda) replaces the
+    bare 3-no-progress counter with three distinct causes, each carrying its own next-pass
+    action, now owned by ooda-orchestrator since it is the only engagement-loop skill."""
+    _, _, body = _load_skill(repo_root, "ooda-orchestrator")
     assert "## Stop-reason classification" in body
-    for reason in PENTEST_OODA_STOP_REASONS:
+    for reason in ORCHESTRATOR_STOP_REASONS:
         assert f"`{reason}`" in body
     assert "Ran out of budget/steps mid-progress" in body
     assert "Never really ran" in body
     assert "3-strikes on this path" in body
-
-
-def test_pentest_ooda_multi_agent_mode_pointer(repo_root: Path) -> None:
-    _, fm, body = _load_skill(repo_root, "pentest-ooda")
-    assert fm["version"] == PENTEST_OODA_VERSION
-    assert "## Multi-agent mode" in body
-    assert PENTEST_OODA_MULTI_AGENT_POINTER in body
-    assert "`ooda-orchestrator`" in body
-    for name in ("ooda-hunter", "ooda-validator", "ooda-actor"):
-        assert f"`{name}`" in body
-    # Operator decisions reflected in Phase 1: one gated Actor action per cycle,
-    # a single global counter, and the trivial-cycle inline allowance.
-    section = body.split("## Multi-agent mode", 1)[1]
-    flat = " ".join(section.split())
-    assert "ONE orchestrator-approved action" in flat
-    assert "single global" in flat
-    assert "MAY" in flat and "inline" in flat
-
-
-def test_pentest_ooda_default_method_lives_in_procedure(repo_root: Path) -> None:
-    """The Procedure's method-selection paragraph is a pointer back to the top-of-file RULE
-    banner, not a second copy of the MUST/MUST NOT/STOP-and-switch clause."""
-    _, fm, body = _load_skill(repo_root, "pentest-ooda")
-    assert fm["version"] == PENTEST_OODA_VERSION
-    # The method decision must live INSIDE the Procedure section, not only in Multi-agent mode.
-    procedure = body.split("## Procedure", 1)[1].split("\n## ", 1)[0]
-    flat = " ".join(procedure.split())
-    assert "Method selection (default)." in procedure
-    assert PENTEST_OODA_METHOD_SELECTION_POINTER in flat
-    assert "mandatory `OODA — <PHASE> (step <N>)` line is printed per orchestrator action" in flat
-    # And the Multi-agent mode section is a pointer too, not a restated default-method fact.
-    assert PENTEST_OODA_MULTI_AGENT_POINTER in body
 
 
 def test_readme_indexes_the_three_phase_skills(repo_root: Path) -> None:

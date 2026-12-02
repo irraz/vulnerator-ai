@@ -7,7 +7,7 @@ license: MIT
 metadata:
   hermes:
     tags: [Security, Pentest, Recon, Observe, OODA, Delegation]
-    related_skills: [pentest-ooda, recon-swarm, ooda-validator]
+    related_skills: [ooda-orchestrator, recon-swarm, ooda-validator]
     # Conditional activation: appears when the Kali MCP's main shell tool is present,
     # the surface the Hunter uses for read-only collection.
     requires_tools: [mcp_kali_kali_run]

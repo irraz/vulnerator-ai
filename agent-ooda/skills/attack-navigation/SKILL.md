@@ -7,7 +7,7 @@ license: MIT
 metadata:
   hermes:
     tags: [Security, Pentest, MITRE, ATTACK, OODA, Orient]
-    related_skills: [pentest-ooda, aws-pacu-privesc, l3-recon-pivot, ooda-report-handoff]
+    related_skills: [ooda-orchestrator, aws-pacu-privesc, l3-recon-pivot, ooda-report-handoff]
     # Cross-cutting: applies to any engagement with execution on the Kali. It is an ORIENTATION LENS
     # and a tagging taxonomy, not an attack procedure.
     requires_tools: [mcp_kali_kali_run]
@@ -61,7 +61,7 @@ for forcing a sequence.
   current access. Example: you have valid credentials (T1078) -> the next logical one may be
   Discovery (TA0007) to map permissions, or Privilege Escalation (TA0004) if you already see a path. ATT&CK
   gives you the range of "what comes next", which feeds the **Decide with alternatives** step of
-  `pentest-ooda`.
+  `ooda-orchestrator`.
 - **Decide.** When choosing ONE action, name the tactic/technique it pursues. That makes the decision
   traceable and comparable.
 - **Act + record.** When executing and recording the result, **tag the finding with its

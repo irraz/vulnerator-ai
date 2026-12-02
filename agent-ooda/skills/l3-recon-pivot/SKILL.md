@@ -7,16 +7,16 @@ license: MIT
 metadata:
   hermes:
     tags: [Security, Pentest, Network, Recon, L3]
-    related_skills: [pentest-ooda]
+    related_skills: [ooda-orchestrator]
     # Conditional activation: it only appears if the Kali MCP's ACTION tool is present,
-    # just like pentest-ooda. If there is no network to enumerate, this knowledge does NOT clutter the prompt.
+    # just like ooda-orchestrator. If there is no network to enumerate, this knowledge does NOT clutter the prompt.
     requires_tools: [mcp_kali_kali_run]
 ---
 
 # L3 recon and pivoting behind NAT
 
 Domain knowledge for the network reconnaissance phase when the target is on a DIFFERENT subnet
-than yours and there is NAT in between (e.g. you run inside a container). It complements `pentest-ooda`: it
+than yours and there is NAT in between (e.g. you run inside a container). It complements `ooda-orchestrator`: it
 does not change the loop's discipline, it brings the technique to enumerate layer 3 and, above all, to
 distinguish "I am still discovering terrain" from "I already know I cannot get through".
 

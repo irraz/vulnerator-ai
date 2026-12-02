@@ -7,7 +7,7 @@ license: MIT
 metadata:
   hermes:
     tags: [Security, Pentest, Cloud, AWS, IAM, Pacu, PrivEsc, Persistence]
-    related_skills: [pentest-ooda, ooda-report-handoff, attack-navigation]
+    related_skills: [ooda-orchestrator, ooda-report-handoff, attack-navigation]
     # Conditional activation: appears when there is a shell on the Kali (Pacu is invoked via kali_run) and
     # the MCP's read-only IAM tools to verify paths without touching the account.
     requires_tools: [mcp_kali_kali_run, mcp_kali_iam_enum, mcp_kali_iam_simulate]

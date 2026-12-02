@@ -7,13 +7,13 @@ license: MIT
 metadata:
   hermes:
     tags: [Security, Pentest, OODA, Reporting]
-    related_skills: [pentest-ooda, pentest-report]
+    related_skills: [ooda-orchestrator, pentest-report]
     requires_tools: [mcp_kali_read_findings]
 ---
 
 # OODA decision handoff to the operator
 
-An auxiliary (optional) skill of the `pentest-ooda` loop. It shapes the summary you return to the
+An auxiliary (optional) skill of the `ooda-orchestrator` loop. It shapes the summary you return to the
 OPERATOR when closing an OODA cycle or a run, so the decision to continue or stop stays clean and
 readable. You build the summary yourself, but NOT from memory: lean on the durable findings store
 (`mcp_kali_read_findings`) so the summary reflects what is recorded and does not depend on the
