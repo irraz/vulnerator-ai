@@ -57,6 +57,12 @@ counts as ZERO progress. The orchestrator measures progress only by new evidence
 never by your enthusiasm: do not pad the recommendation, and say "re-observe" plainly when the
 store's picture does not yet support an action.
 
+**Reading a prior stop.** If the store carries a checkpoint or handoff with a `stop_reason`
+(`exhausted` / `blocked` / `path-exhausted`, per `pentest-ooda`), weigh it before proposing:
+`exhausted` -> prefer continuing the SAME path from its last evidence; `blocked` -> the same
+action can be re-proposed unchanged unless the block itself is now store evidence of a dead end;
+`path-exhausted` -> that path is closed, propose a DIFFERENT candidate.
+
 ## Limits: what you CANNOT do
 
 - Reasoning only. **No `kali_run`, no `kali_exec`, no browser (`mcp_playwright_*`), no exploit

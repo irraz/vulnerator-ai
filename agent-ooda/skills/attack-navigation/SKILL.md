@@ -87,6 +87,22 @@ Kali:
 
 When you need a technique that is not here, use the real ID from attack.mitre.org; do not invent IDs.
 
+## Technique/tactic -> detail skill routing
+
+Lookup table: once you name the tactic/technique, load the matching detail skill instead of
+deciding from scratch which one applies.
+
+| Tactic / technique | Detail skill |
+|---|---|
+| TA0001 Initial Access, TA0002 Execution on a web app; T1190 Exploit Public-Facing Application | `web-pentest` |
+| TA0004 Privilege Escalation, TA0006 Credential Access on AWS/IAM; T1548, T1078 in a cloud account | `aws-pacu-privesc` |
+| TA0007 Discovery, TA0008 Lateral Movement across network segments/hosts; T1046, T1021 | `l3-recon-pivot` |
+| Any tactic, broad surface needing parallel read-only collection | `recon-swarm` |
+| Any tactic, closing/consolidating the engagement | `ooda-report-handoff` + `pentest-report` |
+
+An unmapped technique is not an error: reason about it directly with the ATT&CK lens above and the
+general OODA procedure; do not force-fit it into one of these rows.
+
 ## Pitfalls
 
 - **ATT&CK classifies, it does not procedure.** Do not treat it as a checklist to complete top to

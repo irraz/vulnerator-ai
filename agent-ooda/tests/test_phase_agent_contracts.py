@@ -83,6 +83,20 @@ PENTEST_OODA_STOP_SWITCH_CLAUSE = (
     "STOP and switch to the orchestrator composition before your next action."
 )
 
+# The top-of-file RULE banner (after frontmatter) that demotes pentest-ooda to fallback-only.
+# (the markdown blockquote carries a `>` at the start of each wrapped line, preserved here
+# because the test flattens whitespace only, not blockquote markers)
+PENTEST_OODA_TOP_RULE = (
+    "RULE: use `ooda-orchestrator` instead, unless one of these three applies — operator "
+    "explicitly > named THIS skill; a single trivial one-command cycle; `delegate_task` is "
+    "unavailable. If none > applies, STOP and switch to `ooda-orchestrator` before your next "
+    "action."
+)
+
+# The stop-reason classification table (item 3 of the cleanup): three mutually exclusive
+# reasons, each with its own next-pass action.
+PENTEST_OODA_STOP_REASONS = ("exhausted", "blocked", "path-exhausted")
+
 
 # --- helpers -----------------------------------------------------------------
 
@@ -173,6 +187,43 @@ def test_never_yolo_phrase(repo_root: Path, name: str) -> None:
 def test_pentest_ooda_version_bumped(repo_root: Path) -> None:
     _, fm, _ = _load_skill(repo_root, "pentest-ooda")
     assert fm["version"] == PENTEST_OODA_VERSION
+
+
+def test_pentest_ooda_description_is_fallback_only(repo_root: Path) -> None:
+    """The description itself must demote pentest-ooda so it stops competing with the
+    orchestrator on generic engagement prompts: FALLBACK-ONLY, naming the three activation
+    exceptions explicitly."""
+    _, fm, _ = _load_skill(repo_root, "pentest-ooda")
+    description = fm["description"]
+    assert "FALLBACK-ONLY" in description
+    assert "ooda-orchestrator" in description
+    assert "normal or resumed engagement" in description
+    for exception in ("operator explicitly names this skill", "single trivial one-command cycle",
+                       "delegate_task is unavailable"):
+        assert exception in description, f"description must carry the exception {exception!r}"
+
+
+def test_pentest_ooda_top_of_file_rule(repo_root: Path) -> None:
+    """The MUST/MUST NOT clause sits as a short literal rule at the very top of the file,
+    right after the frontmatter — before any other content."""
+    _, _, body = _load_skill(repo_root, "pentest-ooda")
+    flat = " ".join(body.split())
+    assert flat.startswith("> **RULE:")
+    assert PENTEST_OODA_TOP_RULE in flat
+    # The RULE banner precedes the H1 heading and every other section.
+    assert body.index("> **RULE:") < body.index("# Direct OODA loop")
+
+
+def test_pentest_ooda_stop_reason_classification(repo_root: Path) -> None:
+    """Item 3 of the cleanup: stop-reason classification replaces the bare 3-no-progress
+    counter with three distinct causes, each carrying its own next-pass action."""
+    _, _, body = _load_skill(repo_root, "pentest-ooda")
+    assert "## Stop-reason classification" in body
+    for reason in PENTEST_OODA_STOP_REASONS:
+        assert f"`{reason}`" in body
+    assert "Ran out of budget/steps mid-progress" in body
+    assert "Never really ran" in body
+    assert "3-strikes on this path" in body
 
 
 def test_pentest_ooda_multi_agent_mode_pointer(repo_root: Path) -> None:

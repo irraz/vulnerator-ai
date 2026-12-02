@@ -112,12 +112,40 @@ def test_three_no_progress_stop(repo_root: Path) -> None:
 
 
 def test_description_triggers_on_engagement_prompts(repo_root: Path) -> None:
-    """The frontmatter description must win activation over engagement/pentest/CTF prompts."""
+    """The frontmatter description must win activation over engagement/pentest/CTF prompts,
+    unambiguously claiming the default for both new and resumed engagements, and pointing at
+    the only two pentest-ooda exceptions so the two descriptions stay mutually exclusive."""
     _, fm, _ = _load_skill(repo_root)
     description = fm["description"]
-    assert "Drives the engagement/pentest/CTF OODA loop by default" in description
+    assert "DEFAULT skill for ANY engagement/pentest/CTF OODA loop, new or resumed" in description
+    assert "pentest-ooda instead ONLY for a trivial one-command cycle" in description
+    assert "delegate_task is unavailable" in description
     for trigger in ("engagement", "pentest", "CTF", "default", "delegated phase agents"):
         assert trigger.lower() in description.lower(), f"description must carry {trigger!r}"
+
+
+def test_top_of_file_rule_banner(repo_root: Path) -> None:
+    """The MUST/MUST NOT clause sits as a short literal rule at the very top of the file,
+    right after the frontmatter — before any other content. (The blockquote carries a `>` at
+    the start of each wrapped line, preserved here because the test flattens whitespace only,
+    not blockquote markers.)"""
+    _, _, body = _load_skill(repo_root)
+    flat = " ".join(body.split())
+    assert flat.startswith("> **RULE: this is the DEFAULT skill for every engagement")
+    assert "Use `pentest-ooda` instead ONLY for a trivial one-command cycle" in flat
+    assert "or when `delegate_task` is unavailable.**" in flat
+    assert body.index("> **RULE:") < body.index("# The multi-agent OODA cycle")
+
+
+def test_gate_rejection_type_distinction(repo_root: Path) -> None:
+    """Item 5 of the cleanup: the GATE distinguishes a correctable-argument rejection (retry
+    the Validator with a note) from a state-impossible rejection (no argument fix helps)."""
+    _, _, body = _load_skill(repo_root)
+    gate_section = body.split("4. **GATE", 1)[1].split("\n5. ", 1)[0]
+    assert "Correctable-argument" in gate_section
+    assert "State-impossible" in gate_section
+    assert "no corrected argument changes a state fact" in gate_section
+    assert "SCOPE_VIOLATION" in gate_section
 
 
 # --- the default-method operator decision ---------------------------------------
@@ -128,9 +156,9 @@ def test_description_triggers_on_engagement_prompts(repo_root: Path) -> None:
 # available, with an explicit STOP-and-switch self-correction.
 SOUL_DEFAULT_METHOD_BULLET_MARKER = "- **DEFAULT METHOD.**"
 SOUL_MUST_CLAUSE = (
-    "MUST: when `delegate_task` is available, you MUST drive every engagement (pentest, CTF) "
-    "through the `ooda-orchestrator` composition (HUNT -> VALIDATE -> GATE -> ACT) with "
-    "delegated phase agents."
+    "MUST: when `delegate_task` is available, you MUST drive every engagement (pentest, CTF) — "
+    "new or resumed — through the `ooda-orchestrator` composition (HUNT -> VALIDATE -> GATE -> "
+    "ACT) with delegated phase agents."
 )
 SOUL_MUST_NOT_CLAUSE = (
     "You MUST NOT start the direct `pentest-ooda` loop while delegation is available, except "
@@ -139,6 +167,10 @@ SOUL_MUST_NOT_CLAUSE = (
 SOUL_STOP_SWITCH_CLAUSE = (
     "If you catch yourself executing the direct loop while `delegate_task` is available, "
     "STOP and switch to the orchestrator composition before your next action."
+)
+SOUL_POINTER_NOT_DUPLICATE_CLAUSE = (
+    "The full rule, with its exceptions, lives in each skill's own description — this bullet "
+    "is the pointer, not a second copy to keep in sync by hand."
 )
 
 
@@ -150,23 +182,27 @@ def _soul_default_method_bullet(repo_root: Path) -> str:
 
 
 def test_soul_composition_must_clause(repo_root: Path) -> None:
-    """SOUL.md pins the composition as an imperative MUST with STOP-and-switch self-correction."""
+    """SOUL.md pins the composition as an imperative MUST with STOP-and-switch self-correction,
+    and points at the skills' own descriptions instead of duplicating their exceptions."""
     bullet = _soul_default_method_bullet(repo_root)
     assert SOUL_MUST_CLAUSE in bullet
     assert SOUL_MUST_NOT_CLAUSE in bullet
     assert SOUL_STOP_SWITCH_CLAUSE in bullet
+    assert SOUL_POINTER_NOT_DUPLICATE_CLAUSE in bullet
     # Phase visibility is a standing operator requirement: the mandatory OODA line literal
     # stays inside the same bullet.
     assert "`OODA — <PHASE> (step <N>)`" in bullet
 
 
 def test_default_method_clause(repo_root: Path) -> None:
-    """The operator decision: the composition is the DEFAULT while delegate_task is available."""
+    """The operator decision: the composition is the DEFAULT while delegate_task is available,
+    for both a new engagement and a resumed one."""
     _, _, body = _load_skill(repo_root)
     assert "## DEFAULT METHOD" in body
     assert "This composition is the DEFAULT method of the engagement" in body
     assert "when `delegate_task` is available" in body
     assert "drive every engagement (pentest or CTF) through THIS skill" in body
+    assert "This applies the SAME\nway to a brand-new engagement and to a RESUMED one" in body
     assert "The direct single-agent method (`pentest-ooda`) is only the fallback" in body
     assert "trivial cycle (below) or when `delegate_task` is not available" in body
     # The recon phase is not an exception to delegation: recon-swarm flow unchanged.
