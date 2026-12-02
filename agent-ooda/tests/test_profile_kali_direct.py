@@ -137,12 +137,17 @@ def test_native_toolsets_trimmed(profile_config_path: Path) -> None:
     cfg = _load_config(profile_config_path)
     toolsets = cfg.get("toolsets")
     assert isinstance(toolsets, list), "toolsets must be a LIST of bundles (not a dict)"
-    assert toolsets == ["kali", "playwright", "todo", "kanban"], (
-        "the bundles are the two MCPs (kali + playwright) + todo/kanban, without native toolsets"
+    assert toolsets == ["kali", "playwright", "todo", "kanban", "skills"], (
+        "the bundles are the two MCPs (kali + playwright) + todo/kanban, plus `skills` (re-enabled "
+        "so the OODA driver sees the pentest-ooda/ooda-orchestrator skill index), without the rest "
+        "of the native toolsets"
     )
     disabled = cfg.get("agent", {}).get("disabled_toolsets", [])
     # The browser arrives via MCP (`playwright`), NOT via the native `browser` toolset: the latter
-    # stays disabled, like the rest of the native bundles.
+    # stays disabled, like the rest of the native bundles. `skills` is deliberately NOT in this
+    # list anymore (see the TRADE-OFF comment in config.yaml): Hermes v0.23.6 has no mechanism to
+    # keep `skill_manage` disabled while enabling `skills_list`/`skill_view` within the same
+    # toolset, so the whole `skills` toolset is enabled via `toolsets:` above instead.
     for bundle in (
         "code_execution",
         "terminal",
@@ -152,9 +157,12 @@ def test_native_toolsets_trimmed(profile_config_path: Path) -> None:
         "search",
         "computer_use",
         "memory",
-        "skills",
     ):
         assert bundle in disabled, f"{bundle} must be in agent.disabled_toolsets"
+    assert "skills" not in disabled, (
+        "skills must NOT be disabled: re-enabled so the skill index reaches the system prompt "
+        "(see the TRADE-OFF comment in config.yaml — skill_manage comes along, unavoidably)"
+    )
 
 
 def test_tool_search_disabled(profile_config_path: Path) -> None:

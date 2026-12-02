@@ -20,19 +20,29 @@
 # `hermes setup` and NO cleartext secret in the repo.
 # --- Skin / branding --------------------------------------------------------
 # Custom skin for Vulnerator. Activates the cyber-red theme, "Vulnerator"
-# agent name, ⚡ prompt symbol, and custom ASCII banner in the TUI and dashboard.
-# The skin YAML is served from agent-ooda/profile/skins/vulnerator.yaml and
-# copied to /opt/data/skins/ by the docker-compose startup script.
+# agent name and ⚡ prompt symbol in the TUI and dashboard. The skin YAML is
+# served from agent-ooda/profile/skins/vulnerator.yaml and copied to
+# /opt/data/skins/ by the docker-compose startup script.
+#
+# NO AVATAR/ICON: the operator wants the bot to present with no custom
+# avatar/icon at all. The skin's `banner_logo`/`banner_hero` fields (the only
+# image-like identity elements the skin format exposes) are left EMPTY in
+# vulnerator.yaml; confirmed from Hermes's own source
+# (hermes_cli/banner.py: `getattr(_bskin, "banner_logo", None) or
+# HERMES_AGENT_LOGO`, same pattern for `banner_hero`/`HERMES_CADUCEUS`) that an
+# empty string falls back to Hermes's own built-in default ASCII art, not to a
+# blank render — this is the most minimal "no custom branding" state the skin
+# format supports (the dataclass default for both fields is already `""`,
+# there is no genuinely blank alternative). The pet mascot below is disabled
+# for the same reason: it is a distinct visual identity element (a floating
+# sprite), not ASCII banner text.
 display:
   skin: "vulnerator"
-  # Pet (petdex `gat-reaper`) — the floating OODA mascot shown in the Webapp/Desktop
-  # (Settings → Appearance) and the CLI/TUI. The sprite is installed at startup by the
-  # docker-compose command (`hermes pets install gat-reaper --select`) into
-  # <HERMES_HOME>/pets/gat-reaper; selecting it here keeps it active across rebuilds.
+  # Pet (petdex `gat-reaper`) — previously the floating OODA mascot shown in the
+  # Webapp/Desktop (Settings → Appearance) and the CLI/TUI. Disabled: the
+  # operator wants no custom avatar/icon of any kind for the bot.
   pet:
-    enabled: true
-    slug: "gat-reaper"
-    scale: 0.33
+    enabled: false
 
 model:
   # mistral-large-4-0: a model suited to the authorized-pentest offensive framing. Claude
@@ -133,6 +143,7 @@ toolsets:
   - playwright           # the browser's MCP (dynamic `mcp-playwright`): real web. ZERO native tools.
   - todo                 # todo_list: the OODA loop's live state, compaction-resistant (see SOUL.md).
   - kanban               # kanban_*: durable task board, shared SQLite, multi-profile coordination.
+  - skills               # skills_list/skill_view/skill_manage — see TRADE-OFF note below.
 
 # Defense in depth (agent.disabled_toolsets, toolsets-reference.md): although `toolsets: [kali]`
 # already excludes the rest, the native bundles are EXPLICITLY disabled, in case a platform
@@ -147,6 +158,32 @@ toolsets:
 # (delegation section). Verified: delegation.md (delegate_task = isolated context + inherited
 # toolset + only the summary returns to the parent).
 agent:
+# TRADE-OFF (`skills` toolset, re-enabled above): the operator wants the OODA driver to see the
+# `pentest-ooda`/`ooda-orchestrator` skill index (so it can choose delegation deterministically —
+# see .agents/tasks/skill-activation-runtime-failure-rootcause.md) WITHOUT the agent being able to
+# create/edit/delete its own skill files (`skill_manage`) at runtime. Investigated conclusively,
+# from Hermes v0.23.6's own source inside the running container, whether that split is possible:
+#   - `tools.include`/`tools.exclude` (the per-tool allow/deny mechanism used above for the `kali`
+#     MCP server) is an `mcp_servers.<name>.tools` filter — it ONLY applies to MCP-server-provided
+#     tools, confirmed by tool_profile_kali_direct.py's own contract test
+#     (`test_tools_include_removed_server_is_source_of_truth`) and by the comment at the top of
+#     this file citing mcp.md. It has no equivalent for native/core toolsets like `skills`.
+#   - `agent.disabled_toolsets`/`toolsets:` resolve and add/subtract tools strictly at the WHOLE
+#     TOOLSET level (`tools/toolsets.py`: `_apply_toolset_selection` → `resolve_toolset(name)` →
+#     the full tool list of that bundle; `_select_tool_names` then unions/subtracts whole bundles,
+#     never individual tool names within one). The `skills` toolset is defined as exactly
+#     `["skills_list", "skill_view", "skill_manage"]` (`tools/toolsets.py` skills bundle) — there is
+#     no config key that enables two of its three tools while denying the third.
+#   - Conclusion: this Hermes version does NOT support denying `skill_manage` independently from
+#     `skills_list`/`skill_view` within the same toolset. Enabling skill visibility necessarily
+#     also enables `skill_manage`. Accepted as an unavoidable trade-off of restoring the skill
+#     index to the system prompt (`_skills_prompt()` in system_prompt.py gates the ENTIRE skill
+#     index on any of the three tool names being present — see the rootcause doc above).
+#   - Partial mitigation kept in mind (not a substitute for the missing granularity): `skills.
+#     write_approval` (default false, documented in Hermes's own config_defaults.py) would force
+#     every `skill_manage` mutation through a staged approve/reject gate instead of blocking the
+#     tool outright; left at its default here since the operator's ask was specifically about
+#     `skill_manage` NOT being available, not about gating it, but noted for a future revisit.
   disabled_toolsets:
     - code_execution
     - terminal
@@ -156,7 +193,6 @@ agent:
     - search
     - computer_use
     - memory
-    - skills
 
 # Progressive tool disclosure (Tool Search bridge): by default Hermes DEFERS the MCP tools and
 # exposes bridge tools (`tool_describe`/`tool_search`) to load their schema on demand, which

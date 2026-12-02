@@ -89,28 +89,14 @@ tool_emojis:
   mcp__kali__record_finding: "◆"
   mcp__kali__read_findings:  "◇"
 
-# ── Banner logo ───────────────────────────────────────────────────────────────
-# Preserve the readable 86-cell wordmark; use metallic faces with red shadowing
-# to echo the README logo without sacrificing terminal legibility.
-banner_logo: |
-  [bold #b03a3a]██╗   ██╗██╗   ██╗██╗     ███╗   ██╗███████╗██████╗  █████╗ ████████╗ ██████╗ ██████╗ [/]
-  [bold #9aa0ac]██║   ██║██║   ██║██║     ████╗  ██║██╔════╝██╔══██╗██╔══██╗╚══██╔══╝██╔═══██╗██╔══██╗[/]
-  [bold #e6e8ec]██║   ██║██║   ██║██║     ██╔██╗ ██║█████╗  ██████╔╝███████║   ██║   ██║   ██║██████╔╝[/]
-  [bold #e6e8ec]╚██╗ ██╔╝██║   ██║██║     ██║╚██╗██║██╔══╝  ██╔══██╗██╔══██║   ██║   ██║   ██║██╔══██╗[/]
-  [bold #c75a5a] ╚████╔╝ ╚██████╔╝███████╗██║ ╚████║███████╗██║  ██║██║  ██║   ██║   ╚██████╔╝██║  ██║[/]
-  [#663333]  ╚═══╝   ╚═════╝ ╚══════╝╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝    ╚═════╝ ╚═╝  ╚═╝[/]
-  [bold #9aa0ac]                                              UNHOLY PENTEST // OODA ENGINE[/]
-
-# ── Banner hero ───────────────────────────────────────────────────────────────
-# Neural OODA reliquary: compact circuit/brain motif derived from the graphic
-# identity instead of a generic military reticle. Green appears once as state.
-banner_hero: |
-  [dim #663333]       ╱│╲       [/]
-  [#9aa0ac]    ╭──●──●──╮    [/]
-  [bold #e6e8ec]  ╭─┤  OODA  ├─╮  [/]
-  [#c75a5a]  │ ╰──┬─┬──╯ │  [/]
-  [bold #b03a3a]  ●────┤ ├────●  [/]
-  [#9aa0ac]       │ │       [/]
-  [#c75a5a]     ╭─┴─┴─╮     [/]
-  [bold #e6e8ec]     ╰─KALI─╯     [/]
-  [bold #00FF41]   OODA // ARMED   [/]
+# ── Banner logo / hero ────────────────────────────────────────────────────────
+# NO AVATAR/ICON: the operator does not want the bot to present with any custom
+# avatar/icon. Both fields are left empty on purpose. Confirmed from Hermes's own
+# source (hermes_cli/banner.py): `getattr(_bskin, "banner_logo", None) or
+# HERMES_AGENT_LOGO` and the equivalent `banner_hero` / `HERMES_CADUCEUS` fallback
+# mean an empty string here makes Hermes render ITS OWN built-in default ASCII art
+# instead of the custom Vulnerator wordmark/mascot — the most minimal "no custom
+# branding" state the skin format supports (SkinConfig's own dataclass default for
+# both fields is already `""`; there is no separate "render nothing" option).
+banner_logo: ""
+banner_hero: ""
