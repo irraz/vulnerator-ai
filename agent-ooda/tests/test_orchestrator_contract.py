@@ -114,11 +114,13 @@ def test_three_no_progress_stop(repo_root: Path) -> None:
 def test_description_triggers_on_engagement_prompts(repo_root: Path) -> None:
     """The frontmatter description must win activation over engagement/pentest/CTF prompts,
     unambiguously claiming the default for both new and resumed engagements, and pointing at
-    the only two pentest-ooda exceptions so the two descriptions stay mutually exclusive."""
+    the same three pentest-ooda exceptions pentest-ooda grants itself so the two descriptions
+    stay mutually exclusive (including the explicit-operator-naming case)."""
     _, fm, _ = _load_skill(repo_root)
     description = fm["description"]
     assert "DEFAULT skill for ANY engagement/pentest/CTF OODA loop, new or resumed" in description
-    assert "pentest-ooda instead ONLY for a trivial one-command cycle" in description
+    assert "pentest-ooda instead ONLY when the operator explicitly names pentest-ooda" in description
+    assert "trivial one-command cycle" in description
     assert "delegate_task is unavailable" in description
     for trigger in ("engagement", "pentest", "CTF", "default", "delegated phase agents"):
         assert trigger.lower() in description.lower(), f"description must carry {trigger!r}"
@@ -132,8 +134,8 @@ def test_top_of_file_rule_banner(repo_root: Path) -> None:
     _, _, body = _load_skill(repo_root)
     flat = " ".join(body.split())
     assert flat.startswith("> **RULE: this is the DEFAULT skill for every engagement")
-    assert "Use `pentest-ooda` instead ONLY for a trivial one-command cycle" in flat
-    assert "or when `delegate_task` is unavailable.**" in flat
+    assert "Use `pentest-ooda` instead ONLY when the operator explicitly > names `pentest-ooda`" in flat
+    assert "for a trivial one-command cycle, or when `delegate_task` is > unavailable.**" in flat
     assert body.index("> **RULE:") < body.index("# The multi-agent OODA cycle")
 
 

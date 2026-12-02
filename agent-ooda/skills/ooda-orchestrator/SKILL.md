@@ -1,6 +1,6 @@
 ---
 name: ooda-orchestrator
-description: DEFAULT skill for ANY engagement/pentest/CTF OODA loop, new or resumed, whenever delegate_task is available. Composes HUNT -> VALIDATE -> GATE -> ACT across delegated phase agents (HUNTER, VALIDATOR, ACTOR) with the gate, the 3-no-progress counter and the closing report owned by the orchestrator. Use pentest-ooda instead ONLY for a trivial one-command cycle or when delegate_task is unavailable.
+description: DEFAULT skill for ANY engagement/pentest/CTF OODA loop, new or resumed, whenever delegate_task is available. Composes HUNT -> VALIDATE -> GATE -> ACT across delegated phase agents (HUNTER, VALIDATOR, ACTOR) with the gate, the 3-no-progress counter and the closing report owned by the orchestrator. Use pentest-ooda instead ONLY when the operator explicitly names pentest-ooda, for a trivial one-command cycle, or when delegate_task is unavailable.
 version: 0.1.1
 author: vulnerator-ai
 license: MIT
@@ -14,8 +14,9 @@ metadata:
 ---
 
 > **RULE: this is the DEFAULT skill for every engagement, new or resumed, whenever
-> `delegate_task` is available. Use `pentest-ooda` instead ONLY for a trivial one-command cycle
-> or when `delegate_task` is unavailable.**
+> `delegate_task` is available. Use `pentest-ooda` instead ONLY when the operator explicitly
+> names `pentest-ooda`, for a trivial one-command cycle, or when `delegate_task` is
+> unavailable.**
 
 # The multi-agent OODA cycle (orchestrator)
 
