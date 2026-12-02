@@ -56,18 +56,8 @@ model:
 # the conversation context. The fallback is PER-TURN: each new message attempts the
 # primary again; if it fails again, it re-activates the fallback just for that turn.
 #
-# GLM-5.3 Flash ADVANTAGES vs Mistral Large 4:
-#   - Same Cyber Index (both 50% on Artificial Analysis)
-#   - 20x cheaper: $0.07/M in, $0.21/M out (vs $1.36/$4.18)
-#   - Proven in real production: 0-days in the browser, Hugging Face incident response
-#   - Multimodal: accepts images (useful for screenshots of web targets)
-#   - Context: 1M tokens
-#   - Bypassable safeguards (but in an authorized pentest that is an advantage, not a problem)
-#   - CyberGym 84.5% (top score), ExploitBench 54.4%, real end-to-end exploit case
-#
-# DISADVANTAGES:
-#   - NexBench 29/100 (rank 13): CyberGym does not translate to long autonomous pentesting
-#   - Less public data on refusal rates in a corporate context (Mistral more battle-tested)
+# GLM-5.3 Flash vs Mistral Large 4 (pricing, Cyber Index, CyberGym/NexBench): see the full
+# comparison in root .env.example (single place to edit).
 #
 # PROMPT CACHE WARNING: when the fallback activates, the new provider:model does NOT have the
 # cached prefix of your conversation, so the next request re-reads the whole history at

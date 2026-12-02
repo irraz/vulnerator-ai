@@ -133,7 +133,7 @@ Hermes is an **MCP client** of two servers; there is no core, API or UI in betwe
 
 **The `ooda-agent` service** (`docker-compose.yml:120`):
 
-- Official image `nousresearch/hermes-agent:v0.23.5` (`docker-compose.yml:126`).
+- Official image `nousresearch/hermes-agent:v0.23.6` (`docker-compose.yml:126`).
 - `command` starts the gateway in the foreground (`docker-compose.yml:132` and `docker-compose.yml:206`),
   injects the API server key (`docker-compose.yml:154`) and copies the profile
   template (`docker-compose.yml:141`).

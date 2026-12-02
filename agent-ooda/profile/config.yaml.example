@@ -1,29 +1,65 @@
-# config.yaml.example — documented variant with placeholders.
-# Copy to the profile's config.yaml and adjust if needed after validating live.
-# MCP syntax verified against:
-#   https://github.com/NousResearch/hermes-agent/blob/main/website/docs/user-guide/features/mcp.md
-
+# config.yaml.example — template for a new deployment. Mirrors the live agent-ooda/profile/config.yaml
+# (copied into the Hermes home at container start). Adjust values, never put secrets here:
+# OPENROUTER_API_KEY and HERMES_API_SERVER_KEY come from .env, not from this file.
+# GLM vs Mistral model comparison: see root .env.example.
+display:
+  skin: "vulnerator"          # agent-ooda/profile/skins/vulnerator.yaml
 model:
-  default: "mistralai/mistral-large-4-0"   # OpenRouter model prepared for authorized pentesting
-
+  default: "mistralai/mistral-large-4-0"   # overridable with OPENROUTER_MODEL / OLLAMA_* in .env
+# Native Hermes fallback chain (per-turn). Only declared here: the startup script does not set it.
+fallback_providers:
+  - provider: openrouter
+    model: z-ai/glm-5.3-flash
 mcp_servers:
   kali:
-    url: "http://kali:8900"                # Kali MCP (container `kali`). NO headers/token.
+    url: "http://kali:8900"    # Kali MCP (container `kali`). NO headers/token (network isolation).
     tools:
-      # Whitelist of the real kali-mcp server tools (name as exposed by the server).
-      include: [kali_run, kali_exec, iam_enum, iam_simulate, get_scan_status, read_tool_logs, prowler_scan, record_finding, read_findings, server_info]
+      # `tools.include` is intentionally OMITTED: the MCP server (docker/kali/kali_mcp_server.py)
+      # is the source of truth for the tool list, so every tool it registers is visible to Hermes.
+      # To gate tools one by one, add `include: [<tool names as the server exposes them>]` here.
       prompts: false
       resources: false
   playwright:
-    url: "http://playwright-mcp:8931/mcp"  # Browser MCP (headless Chromium) for the web part.
+    url: "http://playwright-mcp:8931/mcp"   # Browser MCP (headless Chromium). No include list.
     tools:
-      prompts: false                       # NO include: the image's browser tools are exposed.
+      prompts: false
       resources: false
-
-# Two toolsets: both MCPs (Kali + browser). ZERO native tools (native browser/web disabled).
 toolsets:
   - kali
   - playwright
-
+  - todo
+  - kanban
+agent:
+  disabled_toolsets:           # native tools off: all work goes through the MCP servers
+    - code_execution
+    - terminal
+    - file
+    - browser
+    - web
+    - search
+    - computer_use
+    - memory
+    - skills
+tools:
+  tool_search:
+    enabled: false
 terminal:
-  backend: "local"            # Hermes does not use a native terminal; it runs on the Kali via kali_run.
+  backend: "local"
+delegation:
+  max_concurrent_children: 50  # delegate_task stays available for the ooda-orchestrator composition
+platforms:
+  api_server:
+    enabled: true
+    host: "0.0.0.0"
+    port: 8642
+dashboard:
+  host: "0.0.0.0"
+  port: 9119
+  basic_auth:
+    username: "admin"
+    password_hash: "<scrypt hash: generate your own, do not reuse>"
+  theme: "ember"
+webapp:
+  enabled: true
+  host: "0.0.0.0"
+  port: 9120
