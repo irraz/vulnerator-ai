@@ -42,4 +42,4 @@ anyio>=4.15.1
 #   Bounded with a lower limit (repo pin discipline): >=0.30 for `uvicorn.run`
 #   on an ASGI app with modern Starlette, and <1 to avoid a major. The verification
 #   corre uvicorn 0.54.0 (dentro del rango).
-uvicorn>=0.54.0,<1
+uvicorn>=0.55.0,<1
