@@ -12,11 +12,15 @@
   </a>
   &nbsp;
   <a href="https://deepwiki.com/irraz/vulnerator-ai">
-    <img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki">
+    <img src="https://img.shields.io/badge/ask-DeepWiki-b03a3a?style=for-the-badge&labelColor=0a0a0a" alt="Ask DeepWiki">
   </a>
   &nbsp;
-  <a href="https://discord.gg/AqDmcXp3c">
+  <a href="https://discord.gg/WyPkYzKdv">
     <img src="https://img.shields.io/badge/discord-join-b03a3a?style=for-the-badge&logo=discord&logoColor=white&labelColor=0a0a0a" alt="Discord">
+  </a>
+  &nbsp;
+  <a href="https://x.com/sjimnar">
+    <img src="https://img.shields.io/badge/X-%40sjimnar-b03a3a?style=for-the-badge&logo=x&logoColor=white&labelColor=0a0a0a" alt="X @sjimnar">
   </a>
 </p>
 
@@ -297,6 +301,12 @@ knowledge and making security insights accessible to the community.
 **Special thanks to [Aktios](https://aktios.com/):** `vulnerator-ai` was born inside the
 Aktios cybersecurity team, and we extend our sincere gratitude for their continued support.
 Their commitment to cybersecurity made this project possible.
+
+## Contact
+
+- Discord: [join the server](https://discord.gg/WyPkYzKdv)
+- X: [@sjimnar](https://x.com/sjimnar) (author)
+- Issues: [github.com/irraz/vulnerator-ai/issues](https://github.com/irraz/vulnerator-ai/issues)
 
 ## License
 
