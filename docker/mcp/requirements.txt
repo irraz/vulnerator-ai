@@ -27,7 +27,7 @@ mcp>=1.28,<2
 #   to avoid jumping to a major with API changes. The live Kali container and the verification
 #   run httpx 0.28.1 (within range). The `mcp` SDK already depends on httpx; it is declared
 #   explicitly here because this module imports and uses it directly.
-httpx>=0.28.1,<1
+httpx>=0.29.0,<1
 
 # anyio: dependency of the mcp SDK's async transport (streamable-HTTP), same as in
 #   la imagen Kali. Se fija >=4 por el mismo motivo (API async de esa era).
