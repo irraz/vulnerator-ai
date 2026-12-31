@@ -195,6 +195,24 @@ code {
   color: var(--muted);
 }
 
+.card__opt {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  color: var(--accent);
+  vertical-align: middle;
+}
+
+.card__opt--opt {
+  border-color: var(--muted);
+  color: var(--muted);
+}
+
 .card__body code {
   font-size: 0.85em;
 }

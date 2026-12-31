@@ -96,7 +96,7 @@
           <span id="gh-stars">—</span> stars
         </a>
         <a class="hbadge hbadge--link" href="https://github.com/irraz/vulnerator-ai/releases/latest" rel="noopener" target="_blank" title="Latest release">
-          v<span id="version-badge">1.8.0</span>
+          v<span id="version-badge">2.4.0</span>
         </a>
         <a class="hbadge hbadge--link" href="https://github.com/irraz/vulnerator-ai/fork" rel="noopener" target="_blank" title="Fork on GitHub">
           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0zm0 2.122a2.25 2.25 0 1 0-1.5 0v.878A2.25 2.25 0 0 0 5.75 8.5h1.5v2.128a2.251 2.251 0 1 0 1.5 0V8.5h1.5a2.25 2.25 0 0 0 2.25-2.25v-.878a2.25 2.25 0 1 0-1.5 0v.878a.75.75 0 0 1-.75.75h-4.5A.75.75 0 0 1 5 6.25v-.878zm3.75 7.378a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0zm3-8.75a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0z"/></svg>
@@ -119,9 +119,11 @@
           MCP server. Hermes decides what to run and launches it directly against the target.
         </p>
         <p class="prose">
-          A deliberately minimal design: <strong>no core, no REST API, no UI, no gates</strong>.
-          Four containers — the agent, two MCP servers and the Caido web-security toolkit —
-          driving the engagement end to end.
+          <strong>Light by default:</strong> the LITE core is <strong>2 containers</strong> —
+          kali-mcp and Hermes — with a small image and a fast <code>docker compose up</code>.
+          Everything else (browser automation, Caido, the web console, external MCP clients,
+          heavy tools) is <strong>opt-in</strong> via compose profiles. No core service, no REST
+          API, no gates — the agent drives the engagement end to end.
         </p>
       </div>
     </section>
@@ -129,35 +131,37 @@
     <section class="section" aria-labelledby="arch-title">
       <div class="wrap">
         <h2 class="section__title" id="arch-title">Architecture</h2>
-        <p class="section__lead">Four containers.</p>
+        <p class="section__lead">Two by default (LITE core); everything else opt-in.</p>
         <ul class="cards" role="list">
           <li class="card">
-            <h3 class="card__name">kali</h3>
+            <h3 class="card__name">kali <span class="card__opt">(default)</span></h3>
             <p class="card__body">
               Deterministic runtime for pentest tools: nmap, nuclei, sqlmap, ffuf, gobuster,
               Prowler, ScoutSuite and more. Exposes the <code>kali-mcp</code> server.
             </p>
           </li>
           <li class="card">
-            <h3 class="card__name">playwright-mcp</h3>
+            <h3 class="card__name">ooda-agent <span class="card__opt">(default)</span></h3>
+            <p class="card__body">
+              Hermes as the OODA loop driver and client of the Kali MCP. Its primary web
+              interface is the <strong>Hermes Webapp</strong> (<code>:9120</code>) — the Desktop
+              workspace in a browser, which renders Mermaid diagrams (e.g. the engagement
+              status flow). The older Dashboard (<code>:9119</code>) stays as the admin panel.
+            </p>
+          </li>
+          <li class="card">
+            <h3 class="card__name">playwright-mcp <span class="card__opt card__opt--opt">(web tier)</span></h3>
             <p class="card__body">
               A real headless Chromium browser exposed over MCP — the web flank for
               navigation, DOM and interaction, with zero native toolsets.
             </p>
           </li>
           <li class="card">
-            <h3 class="card__name">caido</h3>
+            <h3 class="card__name">caido <span class="card__opt card__opt--opt">(web tier)</span></h3>
             <p class="card__body">
               The Caido web-security toolkit — intercepting proxy, Replay, HTTPQL history,
               Automate fuzzing and interception — driven by <code>kali-mcp</code> on the
               internal network. Scope-guarded, zero-touch, never exposed to the host.
-            </p>
-          </li>
-          <li class="card">
-            <h3 class="card__name">ooda-agent</h3>
-            <p class="card__body">
-              Hermes as the OODA loop driver and client of both MCP servers,
-              running the pentest tools directly.
             </p>
           </li>
         </ul>
@@ -179,25 +183,49 @@
     <section class="section" aria-labelledby="modes-title" id="modes">
       <div class="wrap">
         <h2 class="section__title" id="modes-title">Engagement modes</h2>
-        <p class="prose">Declare the mode at the start of every engagement. The agent enforces the scope itself.</p>
+        <p class="prose">
+          Every engagement starts with you declaring the <strong>authorized target</strong> and the
+          <strong>mode</strong> — the agent asks for both if you don't. The same OODA loop runs in
+          either mode; the mode decides how far it goes and what it delivers.
+        </p>
         <ul class="cards" role="list">
           <li class="card card--green">
             <h3 class="card__name card__name--green">mode: pentest</h3>
             <p class="card__body">
-              Stop at exploitability evidence. Confirms the crash, documents the CVE, records CVSS,
-              affected / patched versions and remediation steps. <strong>No root shell.</strong>
-              Delivers an enriched Markdown + HTML report.
+              Demonstrate impact, not exploit: stops at <strong>exploitability evidence</strong> —
+              confirmed crash, verified CVE, documented vector, CVSS, affected/patched versions
+              and remediation. No root shell unless you ask. Pointed at a real authorized target
+              (web app, host, network segment).
+              <strong>Deliverable:</strong> an enriched Markdown + HTML report about your target.
             </p>
           </li>
           <li class="card card--red">
             <h3 class="card__name">mode: redteam · ctf</h3>
             <p class="card__body">
-              Full compromise. Exploit, escalate, capture objectives (flags, credentials, data).
-              Uses all available resources. The agent stops only when the objective is reached
-              or all routes are exhausted.
+              Full compromise: exploit, escalate, capture objectives (flags, credentials, data).
+              Uses all available resources; stops only when the objective is reached or all routes
+              are exhausted. Pointed at the practice labs and Juice Shop.
+              <strong>Deliverable:</strong> captured flags / demonstrated exploit chains.
             </p>
           </li>
         </ul>
+        <p class="qs-tab-label">Example first instructions</p>
+        <div class="code-block">
+          <div class="code-block__bar">
+            <span class="code-block__label">text</span>
+            <button class="code-block__copy" type="button" onclick="navigator.clipboard.writeText('mode: pentest — authorized web pentest of https://example.com (scope: that host only).\nEnumerate, fingerprint, test for injection and auth flaws. Report confirmed findings with evidence.')" aria-label="Copy instruction">copy</button>
+          </div>
+          <pre class="code-block__body"><code>mode: pentest — authorized web pentest of https://example.com (scope: that host only).
+Enumerate, fingerprint, test for injection and auth flaws. Report confirmed findings with evidence.</code></pre>
+        </div>
+        <div class="code-block">
+          <div class="code-block__bar">
+            <span class="code-block__label">text</span>
+            <button class="code-block__copy" type="button" onclick="navigator.clipboard.writeText('mode: ctf — on the lab host ubuntu-server-01 (SSH agent_user@ubuntu-server-01), escalate to root and read /root/flag.txt.\nWork methodically: recon, privilege-escalation vectors, exploit, verify.')" aria-label="Copy instruction">copy</button>
+          </div>
+          <pre class="code-block__body"><code>mode: ctf — on the lab host ubuntu-server-01 (SSH agent_user@ubuntu-server-01), escalate to root and read /root/flag.txt.
+Work methodically: recon, privilege-escalation vectors, exploit, verify.</code></pre>
+        </div>
       </div>
     </section>
 
@@ -246,13 +274,19 @@
           <li class="feature-item">
             <span class="feature-icon">&#9651;</span>
             <div>
-              <strong>MCP front door</strong> — the <code>vulnerator-mcp</code> container exposes Hermes runs as MCP tools so any MCP client (Claude Code, Kiro, custom tooling) can trigger, steer and observe a pentest programmatically.
+              <strong>MCP front door</strong> — the <code>vulnerator-mcp</code> container (opt-in,
+              <code>clients</code> tier) exposes Hermes runs as MCP tools so any MCP client
+              (Claude Code, Kiro, custom tooling) can trigger, steer and observe a pentest
+              programmatically.
             </div>
           </li>
           <li class="feature-item">
             <span class="feature-icon">&#9651;</span>
             <div>
-              <strong>Hermes web dashboard</strong> — built-in browser UI at <code>:9119</code> with the Vulnerator-AI skin (dark red/green cyber theme, custom OODA spinner verbs, block ASCII banner). No TUI required.
+              <strong>Hermes Webapp</strong> — the Desktop workspace in a browser at
+              <code>:9120</code>: the primary web interface (live OODA view, renders Mermaid
+              diagrams such as the engagement status flow). The older Dashboard (<code>:9119</code>)
+              stays as the admin panel, skinned with the Vulnerator-AI theme. No TUI required.
             </div>
           </li>
         </ul>
@@ -265,7 +299,7 @@
         <h2 class="section__title" id="quick-start-title">Quick start</h2>
 
         <p class="qs-tab-label">Manual</p>
-        <p class="prose">One command. The installer asks for your OpenRouter key and brings the stack up.</p>
+        <p class="prose">One command. The installer asks for your OpenRouter key and brings up the LITE core (2 containers: kali-mcp + Hermes).</p>
         <div class="code-block">
           <div class="code-block__bar">
             <span class="code-block__label">bash</span>
@@ -274,6 +308,22 @@
           <pre class="code-block__body"><code><span class="cg">git clone</span> https://github.com/irraz/vulnerator-ai
 <span class="cg">cd</span> vulnerator-ai
 <span class="ca">./install.sh</span></code></pre>
+        </div>
+
+        <p class="qs-tab-label">Then drive it</p>
+        <p class="prose">
+          Open the agent's REPL and declare the mode + target. Easiest first run: start the bundled
+          practice target (<code>./install.sh --with-juice-shop</code>) and point the loop at it:
+        </p>
+        <div class="code-block">
+          <div class="code-block__bar">
+            <span class="code-block__label">hermes chat</span>
+            <button class="code-block__copy" type="button" onclick="navigator.clipboard.writeText('mode: pentest — authorized web pentest of http://juice-shop:3000 (scope: that host only).\nEnumerate, fingerprint the stack, test for injection and auth flaws. Report confirmed findings with evidence.')" aria-label="Copy instruction">copy</button>
+          </div>
+          <pre class="code-block__body"><code><span class="cg">docker compose exec -it ooda-agent hermes chat</span>
+
+mode: pentest — authorized web pentest of http://juice-shop:3000 (scope: that host only).
+Enumerate, fingerprint the stack, test for injection and auth flaws. Report confirmed findings with evidence.</code></pre>
         </div>
 
         <p class="qs-tab-label qs-tab-label--lazy">Lazy mode — paste into Claude Code, Kiro or Cursor</p>
@@ -292,8 +342,8 @@
    and pass it through (or run it non-interactively as
    `OPENROUTER_API_KEY=<the key> ./install.sh`). The installer auto-generates the two
    secret tokens (HERMES_API_SERVER_KEY, VULNERATOR_MCP_INBOUND_TOKEN), writes the .env,
-   and brings the default 4-container stack up. Do NOT invent or ask me for the two
-   tokens — the installer makes them.
+   and brings up the LITE core (2 containers: kali-mcp + Hermes). Do NOT invent or ask me
+   for the two tokens — the installer makes them.
 
 2. Wait until the stack is healthy, then verify with: docker compose ps
 
@@ -334,8 +384,33 @@
     <section class="section" aria-labelledby="labs-title" id="labs">
       <div class="wrap">
         <h2 class="section__title" id="labs-title">Practice labs</h2>
-        <p class="prose">Isolated, disposable Docker environments for testing the OODA agent against real vulnerabilities without internet-facing risk.</p>
+        <p class="prose">Isolated, disposable environments for <code>mode: ctf</code> engagements — real vulnerabilities, no internet-facing risk. Start with Juice Shop (one command) or run the deeper labs below.</p>
         <ul class="labs-list" role="list">
+          <li class="lab-card">
+            <div class="lab-card__header">
+              <span class="lab-card__tag">WEB</span>
+              <span class="lab-card__tag lab-card__tag--red">OWASP</span>
+              <span class="lab-card__tag lab-card__tag--dim">Docker</span>
+            </div>
+            <h3 class="lab-card__name">OWASP Juice Shop</h3>
+            <p class="lab-card__body">
+              The de facto standard web-pentesting practice target: a deliberately insecure
+              e-commerce app with XSS, SQLi, auth flaws and more. One command starts it
+              (<code>./install.sh --with-juice-shop</code>); it lives on the internal docker
+              network at <code>http://juice-shop:3000</code> — nothing is published to the host.
+            </p>
+            <div class="lab-card__meta">
+              <span>OWASP Juice Shop</span>
+              <span>&middot;</span>
+              <span>Internal network · juice-shop:3000</span>
+              <span>&middot;</span>
+              <span>XSS · SQLi · auth</span>
+            </div>
+            <div class="lab-card__links">
+              <a href="https://juice-shop.herokuapp.com/" rel="noopener" target="_blank" class="lab-link">Upstream</a>
+              <a href="https://github.com/juice-shop/juice-shop" rel="noopener" target="_blank" class="lab-link">Lab source</a>
+            </div>
+          </li>
           <li class="lab-card">
             <div class="lab-card__header">
               <span class="lab-card__tag">LPE</span>
@@ -538,7 +613,7 @@
               Star on GitHub
             </a>
             <p class="gh-stars-count"><span id="gh-stars-oss">—</span> stars</p>
-            <p class="gh-version">v<span id="version-oss">1.8.0</span> · MIT</p>
+            <p class="gh-version">v<span id="version-oss">2.4.0</span> · MIT</p>
           </div>
         </div>
       </div>
@@ -566,7 +641,7 @@
       <div class="footer__top">
         <div class="footer__brand">
           <span class="footer__name">VULNERATOR-AI</span>
-          <span class="footer__version">v<span id="version-footer">1.8.0</span></span>
+          <span class="footer__version">v<span id="version-footer">2.4.0</span></span>
           <span class="footer__oss">Open Source · MIT</span>
         </div>
         <div class="footer__links">
