@@ -29,11 +29,11 @@ toolsets:
   - playwright
   - todo
   - kanban
+  - file
 agent:
   disabled_toolsets:           # native tools off: all work goes through the MCP servers
     - code_execution
     - terminal
-    - file
     - browser
     - web
     - search

@@ -121,8 +121,9 @@ mcp_servers:
 # GOAL: that Hermes's surface be EXCLUSIVELY the Kali MCP (`kali`) —
 # (the browser MCP `playwright` lives in config.web.yaml, enabled with the
 #  `web` profile: docker-compose.web.yml sets VULNERATOR_WEB_MCP=1).
-# nothing of native terminal/code_execution/file/browser/web (they clutter the loop's reasoning and
-# reintroduce surface we do not want). The browser arrives over MCP, NOT via the `browser` toolset.
+# nothing of native terminal/code_execution/browser/web (they clutter the loop's reasoning and
+# reintroduce surface we do not want) — `file` is the ONE exception (below). The browser arrives
+# over MCP, NOT via the `browser` toolset.
 #
 # `toolsets:` is a LIST of bundles (toolsets-reference.md), NOT `toolsets.enabled` (that key does
 # not exist and Hermes ignores it -> it would fall back to the default platform toolset `hermes-api-server`,
@@ -134,6 +135,7 @@ toolsets:
   - todo                 # todo_list: the OODA loop's live state, compaction-resistant (see SOUL.md).
   - kanban               # kanban_*: durable task board, shared SQLite, multi-profile coordination.
   - skills               # skills_list/skill_view/skill_manage — see TRADE-OFF note below.
+  - file                 # ONE native exception: read the shared kali-artifacts volume at /artifacts:ro.
 
 # Defense in depth (agent.disabled_toolsets, toolsets-reference.md): although `toolsets: [kali]`
 # already excludes the rest, the native bundles are EXPLICITLY disabled, in case a platform
@@ -177,7 +179,6 @@ agent:
   disabled_toolsets:
     - code_execution
     - terminal
-    - file
     - browser
     - web
     - search

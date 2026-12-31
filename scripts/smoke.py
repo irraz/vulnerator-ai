@@ -78,8 +78,8 @@ SUITES: list[tuple[str, list[str]]] = [
 # (kali + playwright) lives in config.web.yaml and is checked below.
 EXPECTED_MCP_SERVERS = ["kali"]
 EXPECTED_WEB_MCP_SERVERS = ["kali", "playwright"]
-EXPECTED_TOOLSETS = ["kali", "todo", "kanban", "skills"]
-EXPECTED_WEB_TOOLSETS = ["kali", "playwright", "todo", "kanban", "skills"]
+EXPECTED_TOOLSETS = ["kali", "todo", "kanban", "skills", "file"]
+EXPECTED_WEB_TOOLSETS = ["kali", "playwright", "todo", "kanban", "skills", "file"]
 
 # The 14 numbered sections of the map: the gate requires them to exist, exactly once
 # and in order (renaming a section cannot go unnoticed).

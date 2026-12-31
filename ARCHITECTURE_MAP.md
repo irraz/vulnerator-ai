@@ -119,11 +119,13 @@ Hermes is an **MCP client** of two servers; there is no core, API or UI in betwe
 - There is no `tools.include`: the server is the source of truth
   (`agent-ooda/profile/config.yaml:98`).
 - `toolsets` is a list of bundles, not `toolsets.enabled`
-  (`agent-ooda/profile/config.yaml:141`): `kali` (`agent-ooda/profile/config.yaml:142`),
-  `playwright` (`agent-ooda/profile/config.yaml:143`), `todo` (`agent-ooda/profile/config.yaml:144`)
-  and `kanban` (`agent-ooda/profile/config.yaml:145`).
-- The native bundles (terminal, file, browser, web, code_execution, …) are
-  explicitly disabled (`agent-ooda/profile/config.yaml:159`).
+  (`agent-ooda/profile/config.yaml:133`): `kali` (`agent-ooda/profile/config.yaml:134`),
+  `todo` (`agent-ooda/profile/config.yaml:135`), `kanban` (`agent-ooda/profile/config.yaml:136`),
+  `skills` (`agent-ooda/profile/config.yaml:137`) and `file`
+  (`agent-ooda/profile/config.yaml:138`) — `file` is the ONE native exception: read-only access
+  to the shared kali-artifacts volume mounted at `/artifacts:ro` on ooda-agent.
+- The native bundles (terminal, browser, web, code_execution, …) are
+  explicitly disabled (`agent-ooda/profile/config.yaml:179`).
 - Default model: `mistralai/mistral-large-4-0` (`agent-ooda/profile/config.yaml:51`),
   with automatic fallback to `z-ai/glm-5.3-flash` (`agent-ooda/profile/config.yaml:79`).
 - tool_search progress is disabled to see the MCP tools directly

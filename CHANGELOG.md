@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-31
+
+### Added
+
+- **`file` toolset enabled on the OODA agent.** The shared artifacts volume (2.4.0) was mounted read-only on `ooda-agent`, but the agent had no file tool to read it: `file` sat in `disabled_toolsets`. `file` (read_file/patch/search_files) is now enabled in `config.yaml`/`config.web.yaml` as the ONE native exception, so the agent can read the findings store, the staged raw output and the closing report at `/artifacts` directly. Contract test (`test_native_toolsets_trimmed`) and the smoke contract (`EXPECTED_TOOLSETS`/`EXPECTED_WEB_TOOLSETS`) updated; `config.yaml.example` and `ARCHITECTURE_MAP` section 3 re-synced.
+
 ## [2.4.0] - 2026-12-31
 
 Dual-topology OODA release. Every new engagement asks the operator the working topology — UNIFIED (single sequential context, verbose, zero delegation) or SUBAGENT (the orchestrator + phase agents, unchanged) — and both write to the same findings store with a new read-only `engagement_status` snapshot that renders as a Mermaid diagram. The Hermes Webapp (`:9120`) becomes the primary web interface; the Dashboard (`:9119`) is deprecated.

@@ -173,10 +173,11 @@ def test_native_toolsets_trimmed(profile_config_path: Path) -> None:
     cfg = _load_config(profile_config_path)
     toolsets = cfg.get("toolsets")
     assert isinstance(toolsets, list), "toolsets must be a LIST of bundles (not a dict)"
-    assert toolsets == ["kali", "todo", "kanban", "skills"], (
+    assert toolsets == ["kali", "todo", "kanban", "skills", "file"], (
         "the CORE bundles are the Kali MCP + todo/kanban, plus `skills` (re-enabled "
-        "so the OODA driver sees the ooda-orchestrator skill index), without the rest "
-        "of the native toolsets. The `playwright` bundle belongs to config.web.yaml."
+        "so the OODA driver sees the ooda-orchestrator skill index) and `file` (the ONE "
+        "native exception: read the shared kali-artifacts volume at /artifacts:ro), without "
+        "the rest of the native toolsets. The `playwright` bundle belongs to config.web.yaml."
     )
     disabled = cfg.get("agent", {}).get("disabled_toolsets", [])
     # The browser arrives via MCP (`playwright`), NOT via the native `browser` toolset: the latter
@@ -184,10 +185,11 @@ def test_native_toolsets_trimmed(profile_config_path: Path) -> None:
     # list anymore (see the TRADE-OFF comment in config.yaml): Hermes v0.23.6 has no mechanism to
     # keep `skill_manage` disabled while enabling `skills_list`/`skill_view` within the same
     # toolset, so the whole `skills` toolset is enabled via `toolsets:` above instead.
+    # `file` is NOT in this list either: it is enabled via `toolsets:` above as the ONE native
+    # exception, so the agent can read the shared kali-artifacts volume at /artifacts:ro.
     for bundle in (
         "code_execution",
         "terminal",
-        "file",
         "browser",
         "web",
         "search",
