@@ -6,11 +6,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [2.4.0] - 2026-12-31
+
+Dual-topology OODA release. Every new engagement asks the operator the working topology — UNIFIED (single sequential context, verbose, zero delegation) or SUBAGENT (the orchestrator + phase agents, unchanged) — and both write to the same findings store with a new read-only `engagement_status` snapshot that renders as a Mermaid diagram. The Hermes Webapp (`:9120`) becomes the primary web interface; the Dashboard (`:9119`) is deprecated.
+
+### Added
+
+- **`ooda-loop` skill (0.1.0) — the UNIFIED topology.** One sequential agent runs Observe/Orient/Decide/Act inline with a mandatory verbosity block per step (WHAT / WHY / EXPECTED / RESULT / READING / NEXT, the WHY citing the findings store, never "because it seemed right"), zero delegation, store-first OBSERVE, gated single-action DECIDE (proposal recorded as a `phase=decide` finding), the 3-no-progress stop with stop-reason classification (`exhausted`/`blocked`/`path-exhausted`), operator-optional visibility (handoff only at path changes and defined events) and the deterministic `report_gen.py` closing.
+- **Topology handshake.** SOUL.md/AGENTS.md: every new engagement asks UNIFIED vs SUBAGENT at READY; one topology per engagement, never mixed. `ooda-orchestrator` (0.4.0) is repositioned as the SUBAGENT mode with its mechanics unchanged.
+- **`engagement_status` MCP tool (core tier).** Read-only deterministic snapshot of an engagement from the findings store (totals by phase/state/severity/category + last finding), plus `diagram_mermaid`: a Mermaid flowchart of the OODA flow derived ONLY from the aggregates (no free text — findings are untrusted data). It is the visibility backbone for the operator in BOTH topologies. Tool surface: 22 = 11 core + 11 tier-gated.
+- **Hermes Webapp (`:9120`) as the primary web interface** — the Desktop workspace in a browser (renders Mermaid, including `diagram_mermaid`): `webapp.enabled: true` in the profile configs and the port published by compose. The Dashboard (`:9119`) is documented as legacy/deprecated. Docs updated (README, `agent-ooda/README`, RUNBOOK, ARCHITECTURE_MAP).
+
 ### Changed
-- **Hermes image bumped to `v0.23.6`.** `HERMES_IMAGE` defaults to `nousresearch/hermes-agent:v0.23.6` in `docker-compose.yml` and `.env.example` (patch release: bug fixes only). The documented rollback target is now the previous pin, `v0.23.5`. Docs updated (`RUNBOOK`, `web-gui`, `ARCHITECTURE_MAP`).
-- **`fallback_providers` has a single source of truth.** The redundant `hermes config set fallback_providers` line was removed from the `ooda-agent` startup script; the list in `agent-ooda/profile/config.yaml` (copied into place at startup) is the only declaration.
-- **GLM vs Mistral comparison de-duplicated.** The full comparison lives only in `.env.example`; `config.yaml` points to it.
-- **`config.yaml.example` refreshed** to match the live profile (no `tools.include`; the Kali MCP server is the source of truth for its tool list).
+
+- Contract coverage: `test_ooda_loop_contract.py` (17 tests) pins the unified loop (topology banner, verbosity contract, cycle order, stop reasons, invariants); orchestrator/signature/profile tests updated for the dual topology and the 22-tool surface. New `test_engagement_status.py` (4 tests) pins the snapshot, the aggregates and the diagram determinism (no free text ever enters the diagram).
+
+## [2.3.0] - 2026-12-31
+
+LITE core release. The default stack shrinks to two containers (kali-mcp + Hermes) with a tier-gated tool surface; everything else (browser MCP, clients, heavy CLIs, Juice Shop) is opt-in via compose profiles and env gates.
+
+### Added
+
+- **LITE core stack.** Default `docker compose up -d` brings up only `kali` + `ooda-agent` (2 containers, slim image). Opt-in tiers: `--with-web` (playwright MCP, Caido + director, operator console, visible screens), `--with-clients` (vulnerator-mcp front door), `--full-tools` (heavy pentest CLIs baked into the image), `--with-juice-shop`. `install.sh` rewritten around the tiers.
+- **Tier-gated tool surface.** `@_optional_tool` registers the cloud/caido/`dns_recon` tools only when their tier is enabled (`KALI_CLOUD_TOOLS`/AWS creds, `KALI_CAIDO_TOOLS`, `DNSDUMPSTER_API_KEY`); absent tools are never faked — `server_info` reports them as absent and a new `tool_tiers` block names the active tiers. `config.web.yaml` + `docker-compose.web.yml` carry the web variant.
+
+### Changed
+
+- Dockerfile slimmed (`ARG FULL_TOOLS=0`, split core/full requirements); the smoke contract and the ARCHITECTURE_MAP annexes re-synced (21 tools = 10 core + 11 tier-gated at that release).
+- Hermes profile config review fixes: `fallback_providers` single source of truth, `config.yaml.example` refreshed, GLM/Mistral comparison de-duplicated, Hermes image pinned to `v0.23.6`.
+- `pentest-ooda` disabled (removed from disk); the trivial single-command cycle folds into `ooda-orchestrator` as an inline allowance; the Identification signature restored after the loss.
 
 ## [2.2.3] - 2026-12-01
 
