@@ -121,7 +121,9 @@ the handshake; if you are reading this skill, UNIFIED was chosen.
   no delegated context to dig into.
 - The operator MAY ask "what is the state?" AT ANY TIME. Answer from the durable record, never
   from memory: `mcp_kali_engagement_status` (snapshot) + `mcp_kali_read_findings` (detail),
-  shaped per the `ooda-report-handoff` skill.
+  shaped per the `ooda-report-handoff` skill. The snapshot also carries `diagram_mermaid` —
+  the OODA flow as a Mermaid diagram, rendered by the Hermes Webapp (`:9120`); surface it when
+  answering state questions on a surface that renders Mermaid.
 - Between cycles the loop CONTINUES BY DEFAULT (the operator is optional): you do not ask
   permission to proceed. Hand control back to the operator AT THE PATH CHANGE only (not per
   step), and always when: the 3-no-progress rule fires; the gate rejects the same path twice;

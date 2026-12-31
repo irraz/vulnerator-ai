@@ -1012,6 +1012,29 @@ def read_findings(
     return finding_store.read(engagement_id, cursor, limit)
 
 
+def _mermaid_flowchart(by_phase: dict[str, int], by_state: dict[str, int]) -> str:
+    """Mermaid flowchart DEL estado del engagement, derivado DETERMINISTAMENTE de los
+    agregados (sin texto libre: los hallazgos son dato no confiable y aquí sólo se
+    transportan RECuentos, nunca títulos ni salidas). Orden fijo OODA con el recuento
+    por fase y un nodo final que resume los estados. Se renderiza en el Webapp de
+    Hermes (:9120, la vista de escritorio en navegador) y en GitHub; en superficies
+    sin renderizador el campo se lee como texto.
+    """
+    state_counts = " / ".join(
+        f"{state}: {by_state.get(state, 0)}"
+        for state in ("hypothesis", "partial", "confirmed", "discarded")
+    )
+    return (
+        "flowchart LR\n"
+        '    OBS["OBSERVE<br/>' + str(by_phase.get("observe", 0)) + '"]\n'
+        '    ORI["ORIENT<br/>' + str(by_phase.get("orient", 0)) + '"]\n'
+        '    DEC["DECIDE<br/>' + str(by_phase.get("decide", 0)) + '"]\n'
+        '    ACT["ACT<br/>' + str(by_phase.get("act", 0)) + '"]\n'
+        '    ST["estados<br/>' + state_counts + '"]\n'
+        "    OBS --> ORI --> DEC --> ACT --> ST"
+    )
+
+
 @mcp.tool(name=ENGAGEMENT_STATUS_TOOL_NAME)
 def engagement_status(engagement_id: str) -> dict[str, Any]:
     """Snapshot determinista del estado de un engagement, leido del store (READ-ONLY).
@@ -1031,8 +1054,11 @@ def engagement_status(engagement_id: str) -> dict[str, Any]:
     Returns:
         ``{'status':'ok','engagement_id':...,'total':n,'by_phase':{...},'by_state':{...},
         'by_severity':{...},'by_category':{...},'last_finding':{recorded_at,phase,state,
-        title,target}|None}``. Un engagement sin hallazgos devuelve ``total=0`` y los
-        agregados vacíos (no revienta).
+        title,target}|None,'diagram_mermaid':str}``. ``diagram_mermaid`` es un flowchart
+        Mermaid del estado (OBSERVE→ORIENT→DECIDE→ACT + resumen de estados) derivado de los
+        agregados: se renderiza en el Webapp de Hermes (:9120) y en GitHub. Un engagement
+        sin hallazgos devuelve ``total=0``, agregados vacíos y el diagrama con ceros
+        (no revienta).
     """
     findings: list[dict[str, Any]] = []
     cursor = 0
@@ -1087,6 +1113,7 @@ def engagement_status(engagement_id: str) -> dict[str, Any]:
         "by_severity": by_severity,
         "by_category": by_category,
         "last_finding": last_finding,
+        "diagram_mermaid": _mermaid_flowchart(by_phase, by_state),
     }
 
 

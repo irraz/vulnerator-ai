@@ -147,7 +147,9 @@ Tabs:
 - **PoC** — for each confirmed finding: OODA path + recorded reproduction (`.cast`/`.md`).
 - **Screens** — for demos: **Hermes' actions live** + **the agent's browser** (noVNC)
   + **Caido driving itself** (director) + links to Hermes' Dashboard/Webapp.
-- **Hermes** — access to the Dashboard (`:9119`, Kanban) and Webapp (`:9120`).
+- **Hermes** — the **Webapp** (`:9120`) is the primary web interface (the Desktop workspace in a
+  browser; renders Mermaid, e.g. `engagement_status`'s `diagram_mermaid`). The Dashboard
+  (`:9119`, Kanban/admin) is legacy — deprecated for daily use.
 
 ---
 

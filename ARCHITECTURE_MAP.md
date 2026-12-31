@@ -143,7 +143,7 @@ Hermes is an **MCP client** of two servers; there is no core, API or UI in betwe
   profile template at `/opt/profile-src:ro` (`docker-compose.yml:245`).
 - Interactive TTY for `hermes chat`: `stdin_open` (`docker-compose.yml:252`) and `tty`
   (`docker-compose.yml:253`).
-- Publishes 8642, 9119 and 9120 (`docker-compose.yml:264`).
+- Publishes 8642, 9119 (dashboard, legacy) and 9120 (Webapp — the primary web UI) (`docker-compose.yml:264`).
 - Waits for kali and playwright-mcp with `service_healthy`
   (`docker-compose.yml:275`, `docker-compose.yml:277`, `docker-compose.yml:280`).
 
@@ -263,7 +263,7 @@ are in **Annex B** (section 12). Profiles and volumes:
 | `web` profile | `vulnerator-web`, `browser-view`, `caido-director` | `docker-compose.yml:427`, `docker-compose.yml:509`, `docker-compose.yml:549` |
 | Network | a single internal compose network (DNS by service name) | `docker-compose.yml:289` |
 | `kali` publishes | 8900 (MCP) | `docker-compose.yml:108` |
-| `ooda-agent` publishes | 8642, 9119, 9120 | `docker-compose.yml:264` |
+| `ooda-agent` publishes | 8642, 9119 (dashboard, legacy), 9120 (Webapp, primary web UI) | `docker-compose.yml:264` |
 | `vulnerator-web` publishes | 9100 and 7010 | `docker-compose.yml:470` |
 | `browser-view` publishes | 6080 | `docker-compose.yml:523` |
 | `caido-director` publishes | 6090 | `docker-compose.yml:559` |
@@ -360,15 +360,15 @@ tier is enabled (KALI_CLOUD_TOOLS/AWS creds, KALI_CAIDO_TOOLS, DNSDUMPSTER_API_K
 | `kali_run` | `docker/kali/kali_mcp_server.py:818` |
 | `record_finding` | `docker/kali/kali_mcp_server.py:891` |
 | `read_findings` | `docker/kali/kali_mcp_server.py:992` |
-| `engagement_status` | `docker/kali/kali_mcp_server.py:1016` |
-| `dns_recon` | `docker/kali/kali_mcp_server.py:1094` |
-| `webtech_scan` | `docker/kali/kali_mcp_server.py:1139` |
-| `caido_graphql` | `docker/kali/kali_mcp_server.py:1187` |
-| `caido_request` | `docker/kali/kali_mcp_server.py:1262` |
-| `caido_history` | `docker/kali/kali_mcp_server.py:1342` |
-| `caido_automate` | `docker/kali/kali_mcp_server.py:1372` |
-| `caido_intercept` | `docker/kali/kali_mcp_server.py:1441` |
-| `caido_proxy` | `docker/kali/kali_mcp_server.py:1555` |
+| `engagement_status` | `docker/kali/kali_mcp_server.py:1039` |
+| `dns_recon` | `docker/kali/kali_mcp_server.py:1121` |
+| `webtech_scan` | `docker/kali/kali_mcp_server.py:1166` |
+| `caido_graphql` | `docker/kali/kali_mcp_server.py:1214` |
+| `caido_request` | `docker/kali/kali_mcp_server.py:1289` |
+| `caido_history` | `docker/kali/kali_mcp_server.py:1369` |
+| `caido_automate` | `docker/kali/kali_mcp_server.py:1399` |
+| `caido_intercept` | `docker/kali/kali_mcp_server.py:1468` |
+| `caido_proxy` | `docker/kali/kali_mcp_server.py:1582` |
 
 ### 11.2 vulnerator-mcp (6 tools)
 

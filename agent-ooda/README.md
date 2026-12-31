@@ -27,7 +27,7 @@ The effective tools the model sees are `mcp_kali_<tool>` (the server is named `k
 | `mcp_kali_read_tool_logs` | Orient | Partial output of an async command. |
 | `mcp_kali_record_finding` | Orient/Act | Records a structured finding in the engagement's durable store. |
 | `mcp_kali_read_findings` | Observe/Orient | Re-reads the recorded findings (paginated); the handoff and the report pull from here. |
-| `mcp_kali_engagement_status` | Observe/Orient | Read-only snapshot of the engagement from the store (counts by phase/state/severity + last finding): answers "what is the state?" deterministically — the visibility backbone for the operator. |
+| `mcp_kali_engagement_status` | Observe/Orient | Read-only snapshot of the engagement from the store (counts by phase/state/severity + last finding + `diagram_mermaid` flowchart): answers "what is the state?" deterministically — the visibility backbone for the operator; the Mermaid diagram renders in the Webapp (`:9120`). |
 
 **The main action path is `kali_run`** (blocking, one call). For long commands use
 `kali_exec` + `get_scan_status`/`read_tool_logs`.
@@ -82,6 +82,17 @@ agent-ooda/
   `HERMES_LLM_API_KEY`). The `docker-compose.yml` injects it into the process.
 - The default profile is recreated on each startup by copying this template (see the `command` of the
   `ooda-agent` service in the compose), so memory/skills are not inherited between engagements.
+
+## Web surfaces (access)
+
+- **Webapp (`:9120`) — the PRIMARY web interface**: the Hermes Desktop workspace in a browser
+  (`webapp.enabled: true` in the profile config; the gateway serves it, sign in with the
+  dashboard account). It renders **Mermaid** — including the `diagram_mermaid` field of
+  `engagement_status` (the engagement's OODA flow as a diagram).
+- **Dashboard (`:9119`) — legacy/admin**: the older Hermes admin panel (config, Kanban).
+  Deprecated for daily use; prefer the Webapp.
+- Both are published by `docker-compose.yml` (`HERMES_WEBAPP_HOST_PORT` /
+  `HERMES_DASHBOARD_HOST_PORT`); the Webapp requires Hermes >= 0.23 (image pinned v0.23.6).
 
 ## Permanent security rule
 

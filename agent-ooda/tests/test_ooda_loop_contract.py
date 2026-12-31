@@ -179,6 +179,9 @@ def test_operator_optional_visibility(repo_root: Path) -> None:
     assert "mcp_kali_engagement_status" in body
     assert "mcp_kali_read_findings" in body
     assert "never from memory" in flat.lower() or "not from memory" in flat.lower()
+    # The snapshot carries the Mermaid diagram rendered by the Webapp (:9120).
+    assert "diagram_mermaid" in body
+    assert ":9120" in body
     # Handoff only at path changes / defined events.
     assert "AT THE PATH CHANGE only" in flat
 

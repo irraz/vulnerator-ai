@@ -147,7 +147,11 @@ exists. Absent tools are never faked: `server_info` reports them as absent.
   optional proxy capture of `kali_run` traffic; fully zero-touch (headless guest login, persistent
   volume, pinned image). See **[`docs/caido.md`](docs/caido.md)**.
 - **ooda-agent** — Hermes (`nousresearch/hermes-agent`) as the OODA loop driver and client of both
-  MCPs. Keeps its OpenAI-compatible API server alive on `:8642`.
+  MCPs. Keeps its OpenAI-compatible API server alive on `:8642`. Its **primary web interface is the
+  Hermes Webapp** (`:9120`): the Desktop workspace in a browser — live OODA view, renders Mermaid
+  diagrams such as `engagement_status`'s `diagram_mermaid`; sign in with the dashboard account.
+  The older Hermes Dashboard (`:9119`, admin panel/Kanban) stays available but is **deprecated**
+  for daily use — prefer the Webapp.
 - **vulnerator-mcp** — thin MCP **front door** over Hermes' `:8642` runs API so MCP clients
   (Claude Code / Kiro, BugTraceAI, ...) can trigger/observe/steer/stop a run. **Opt-in (`clients`
   profile)**; it exposes **only** the runs lifecycle, never raw `kali_run` or `/v1/chat/completions`.
