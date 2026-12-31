@@ -13,7 +13,7 @@
 mcp>=1.28,<2
 
 # anyio: dependency of the mcp SDK's async transport (streamable-HTTP).
-anyio>=4.15.1
+anyio>=4.16.0
 
 # Las dependencias PESADAS y opcionales viven en requirements-full.txt
 # (FULL tier, FULL_TOOLS=1): prowler (colección cloud read-only) y bloodhound
