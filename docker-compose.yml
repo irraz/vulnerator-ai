@@ -281,6 +281,12 @@ services:
       # into the Hermes profile, so activating a plugin's skill only needs an ooda-agent
       # restart (no rebuild). See docs/plugins/discovery.md for the two-paths rule.
       - ./plugins:/opt/plugins:ro
+      # Engagement artifacts (READ-ONLY): the findings store, the staged raw output and the
+      # closing report live in the SHARED kali-artifacts volume (written by kali-mcp on the
+      # data plane). Mounting it here makes them readable from the Hermes side at the SAME
+      # path (/artifacts) that reports and handoffs reference — no HTTP hop needed. Same
+      # pattern as the vulnerator-web service below; writes stay on the kali-mcp side.
+      - kali-artifacts:/artifacts:ro
     # Interactive TUI: 'docker compose exec -it ooda-agent hermes chat' needs stdin+tty.
     stdin_open: true
     tty: true

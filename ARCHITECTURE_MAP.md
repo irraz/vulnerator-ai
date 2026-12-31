@@ -137,15 +137,20 @@ Hermes is an **MCP client** of two servers; there is no core, API or UI in betwe
 - `command` starts the gateway in the foreground (`docker-compose.yml:152` and `docker-compose.yml:235`),
   injects the API server key (`docker-compose.yml:181`) and copies the profile
   template (`docker-compose.yml:167`).
-- `environment` (`docker-compose.yml:207`): the LLM key goes through `OPENROUTER_API_KEY`
-  (`docker-compose.yml:227`), with optional Ollama mode (`docker-compose.yml:237`).
-- `volumes` (`docker-compose.yml:240`): `hermes-data:/opt/data` (`docker-compose.yml:243`) and the
-  profile template at `/opt/profile-src:ro` (`docker-compose.yml:245`).
-- Interactive TTY for `hermes chat`: `stdin_open` (`docker-compose.yml:252`) and `tty`
-  (`docker-compose.yml:253`).
-- Publishes 8642, 9119 (dashboard, legacy) and 9120 (Webapp — the primary web UI) (`docker-compose.yml:264`).
-- Waits for kali and playwright-mcp with `service_healthy`
-  (`docker-compose.yml:275`, `docker-compose.yml:277`, `docker-compose.yml:280`).
+- `environment` (`docker-compose.yml:236`): the LLM key goes through `OPENROUTER_API_KEY`
+  (`docker-compose.yml:256`), with optional Ollama mode (`docker-compose.yml:266`).
+- `volumes` (`docker-compose.yml:273`): `hermes-data:/opt/data` (`docker-compose.yml:276`), the
+  profile template at `/opt/profile-src:ro` (`docker-compose.yml:278`), the plugins tree at
+  `/opt/plugins:ro` (`docker-compose.yml:283`) and the SHARED artifacts volume at
+  `/artifacts:ro` (`docker-compose.yml:289`): the findings store, staged raw output and the
+  closing report are readable from the Hermes side at the same path reports and handoffs
+  reference (writes stay on the kali-mcp data plane; same pattern as the vulnerator-web mount).
+- Interactive TTY for `hermes chat`: `stdin_open` (`docker-compose.yml:291`) and `tty`
+  (`docker-compose.yml:292`).
+- Publishes 8642 (`docker-compose.yml:304`), 9119 (dashboard, legacy — `docker-compose.yml:307`)
+  and 9120 (Webapp — the primary web UI — `docker-compose.yml:313`).
+- Waits for kali with `service_healthy` (`docker-compose.yml:314`, `docker-compose.yml:319`);
+  the `web` profile adds the playwright-mcp dependency (`docker-compose.web.yml`).
 
 The HTTP runs API that wraps `vulnerator-mcp` is documented in `docs/http-api.md:1`;
 the Bearer is `HERMES_API_SERVER_KEY` (`docs/http-api.md:19`) and the runs endpoint is
@@ -391,22 +396,22 @@ Format: `| key | docker-compose.yml:line |`. Source: parsed `docker-compose.yml`
 | --- | --- |
 | `kali` | `docker-compose.yml:30` |
 | `ooda-agent` | `docker-compose.yml:140` |
-| `playwright-mcp` | `docker-compose.yml:323` |
-| `vulnerator-mcp` | `docker-compose.yml:372` |
-| `vulnerator-web` | `docker-compose.yml:436` |
-| `browser-view` | `docker-compose.yml:531` |
-| `caido-director` | `docker-compose.yml:574` |
-| `caido-init` | `docker-compose.yml:610` |
-| `caido` | `docker-compose.yml:626` |
+| `playwright-mcp` | `docker-compose.yml:329` |
+| `vulnerator-mcp` | `docker-compose.yml:378` |
+| `vulnerator-web` | `docker-compose.yml:442` |
+| `browser-view` | `docker-compose.yml:537` |
+| `caido-director` | `docker-compose.yml:580` |
+| `caido-init` | `docker-compose.yml:616` |
+| `caido` | `docker-compose.yml:632` |
 
 ### 12.2 Volumes (4)
 
 | Volume | File:line |
 | --- | --- |
-| `hermes-data` | `docker-compose.yml:714` |
-| `kali-artifacts` | `docker-compose.yml:717` |
-| `caido-data` | `docker-compose.yml:719` |
-| `vulnerator-web-data` | `docker-compose.yml:721` |
+| `hermes-data` | `docker-compose.yml:720` |
+| `kali-artifacts` | `docker-compose.yml:723` |
+| `caido-data` | `docker-compose.yml:725` |
+| `vulnerator-web-data` | `docker-compose.yml:727` |
 
 ## 13. Annex C — Tests and verification
 
