@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.2] - 2026-12-31
+
+### Fixed
+
+- **Webapp preview of `/artifacts` files.** In hosted mode (Hermes home = `/opt/data`) the file server locks its managed-files root to `/opt/data`, so files OUTSIDE it fail browser preview/download with 403 "Path is outside the managed read boundary" — including the shared `/artifacts` volume. The agent's `read_file` has no such boundary, so the agent could read artifacts the preview pane refused to show. `ooda-agent` now sets `HERMES_DASHBOARD_FILES_ROOT: "/"`, widening the root to the whole container filesystem: `/artifacts` is previewable at the SAME path the agent reads and the reports reference. Compose change → RECREATION required (`docker compose up -d ooda-agent`, not `restart`). `ARCHITECTURE_MAP` line refs recounted.
+
 ## [2.4.1] - 2026-12-31
 
 ### Added

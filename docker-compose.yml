@@ -243,6 +243,13 @@ services:
       HERMES_DASHBOARD_PORT: "9119"
       HERMES_DASHBOARD_BASIC_AUTH_USERNAME: "${HERMES_DASHBOARD_USER:-admin}"
       HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: "${HERMES_DASHBOARD_PASSWORD:-vulnerator}"
+      # WEBAPP FILES PREVIEW BOUNDARY: in hosted mode (Hermes home = /opt/data) the file
+      # server locks its managed-files root to /opt/data, so files OUTSIDE it (the shared
+      # /artifacts volume) fail browser preview/download with 403 "Path is outside the
+      # managed read boundary". The agent's read_file has no such boundary — only the
+      # browser preview does. Widening the root to "/" makes /artifacts previewable at
+      # the SAME path the agent reads and the reports reference.
+      HERMES_DASHBOARD_FILES_ROOT: "/"
       # Hermes API server key — required (fail-closed): min 8 chars. TWO paths are
       # needed: the command writes it into platforms.api_server.key (to start the
       # API server) and API_SERVER_KEY validates it on every request (to authenticate the Bearer).
