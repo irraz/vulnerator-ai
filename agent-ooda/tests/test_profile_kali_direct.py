@@ -151,7 +151,7 @@ def test_tools_include_removed_server_is_source_of_truth(
 
     server_path = repo_root / "docker" / "kali" / "kali_mcp_server.py"
     real_tools = _server_tool_names(server_path)
-    assert len(real_tools) == 21, f"the server publishes 21 tools (by AST): {real_tools}"
+    assert len(real_tools) == 22, f"the server publishes 22 tools (by AST): {real_tools}"
     assert "read_scan_findings" in real_tools, "the extra tool read_scan_findings must exist"
 
     raw_config = profile_config_path.read_text(encoding="utf-8")

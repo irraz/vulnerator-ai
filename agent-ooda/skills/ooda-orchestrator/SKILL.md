@@ -1,21 +1,23 @@
 ---
 name: ooda-orchestrator
-description: DEFAULT skill for ANY engagement/pentest/CTF OODA loop, new or resumed. Composes HUNT -> VALIDATE -> GATE -> ACT across delegated phase agents (HUNTER, VALIDATOR, ACTOR) with the gate, the 3-no-progress counter and the closing report owned by the orchestrator. For a trivial single-command cycle, run it yourself inline instead of delegating.
-version: 0.3.0
+description: SUBAGENT topology OODA loop for engagement/pentest/CTF — selected at the engagement handshake when the operator chooses SUBAGENT mode. Composes HUNT -> VALIDATE -> GATE -> ACT across delegated phase agents (HUNTER, VALIDATOR, ACTOR) with the gate, the 3-no-progress counter and the closing report owned by the orchestrator. The UNIFIED single-context alternative is ooda-loop. For a trivial single-command cycle, run it yourself inline instead of delegating.
+version: 0.4.0
 author: vulnerator-ai
 license: MIT
 metadata:
   hermes:
     tags: [Security, Pentest, OODA, Orchestration, Delegation]
-    related_skills: [ooda-hunter, ooda-validator, ooda-actor, recon-swarm, ooda-report-handoff, pentest-report]
+    related_skills: [ooda-loop, ooda-hunter, ooda-validator, ooda-actor, recon-swarm, ooda-report-handoff, pentest-report]
     # Conditional activation: appears when the Kali MCP's main ACTION tool is present;
     # the orchestrator needs it to confirm MCP presence and to run the closing report.
     requires_tools: [mcp_kali_kali_run]
 ---
 
-> **RULE: this is the DEFAULT skill for every engagement, new or resumed. For a single trivial
-> one-command cycle, just run it yourself — see "Trivial cycles" below; that is a one-line
-> judgment call, not a different skill.**
+> **RULE: this is the SUBAGENT topology. It runs when the operator chose SUBAGENT mode at the
+> engagement handshake (see SOUL.md) — the phases run as delegated phase agents. The UNIFIED
+> single-context loop (`ooda-loop`) is the alternative mode; never mix the two in the same
+> engagement. For a single trivial one-command cycle, just run it yourself — see "Trivial cycles"
+> below; that is a one-line judgment call, not a different skill.**
 
 # The multi-agent OODA cycle (orchestrator)
 

@@ -1,5 +1,9 @@
 {
   "entries": {
+    "03748136f54cc7209aadf0bb691f3ff52588038348d1f94301a4357a04501a7d": {
+      "count": 1,
+      "first": "docker/kali/kali_mcp_server.py:1021"
+    },
     "131e52c2758293860864a00313983a3f25b5be02b3facce337e558b79015fc85": {
       "count": 1,
       "first": "docker/kali/requirements-full.txt:20"
@@ -8,13 +12,33 @@
       "count": 1,
       "first": "docker/kali/requirements.txt:3"
     },
+    "1b7194e1089cce17f4bd30c9f89cf535df515008121ea459df374974ddd12e86": {
+      "count": 1,
+      "first": "docker/kali/kali_mcp_server.py:1019"
+    },
     "23fbd0d160a43fcf7b9fa3ff33fc8652d902a773a3ee91bd2af5d54b6e700938": {
       "count": 1,
       "first": "docker/kali/requirements.txt:19"
     },
+    "6838dd0ce70de432b01fb6949a54f17c0fd10d932027c14486aec0e411b41deb": {
+      "count": 1,
+      "first": "docker/kali/kali_mcp_server.py:201"
+    },
+    "7006ab21161c62f81bbd034cc8b6a4154fb5d3ea1bd707edaa44cd881c256066": {
+      "count": 1,
+      "first": "docker/kali/kali_mcp_server.py:1026"
+    },
+    "ab0ac3d7bc89a1c1052e9adcb0fbe6808500988d3ba15700d3f17846df358ae2": {
+      "count": 1,
+      "first": "docker/kali/kali_mcp_server.py:1035"
+    },
     "af7e69619363af2b7d474d012d565bf39654bc9789a484c59230012dd5761f25": {
       "count": 1,
       "first": "docker/kali/Dockerfile:153"
+    },
+    "f49c2c8121305c437aceec19d9760e7edac39a0b65d977fbebaf0f7c362630d6": {
+      "count": 1,
+      "first": "docker/kali/kali_mcp_server.py:202"
     }
   },
   "normalization": "NFC",

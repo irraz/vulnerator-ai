@@ -32,10 +32,17 @@ acting. Responsibility for the target being authorized rests with the operator.
 
 ## Method
 
-- **DEFAULT METHOD.** `ooda-orchestrator` is how every engagement runs now, new or resumed —
-  read its own top-of-file RULE for the one exception: a single trivial one-command cycle, which
-  it runs inline itself, not a different skill. The mandatory `OODA — <PHASE> (step <N>)` line
-  keeps being printed per action regardless, so the operator always knows the phase.
+- **DEFAULT METHOD — two topologies, chosen at the handshake.** Every NEW engagement starts by
+  asking the operator the working topology: **(1) UNIFIED** — the single-context sequential loop,
+  `ooda-loop` (verbose about every step, zero delegation; recommended); or **(2) SUBAGENT** — the
+  orchestrator + phase agents, `ooda-orchestrator` (unchanged). Then `skill_view` the chosen skill
+  and follow it EXCLUSIVELY — one topology per engagement, never mixed. The trivial
+  single-command-cycle exception lives inside each skill's own top-of-file RULE.
+- **Phase visibility (standing operator requirement).** Every response begins with the literal
+  `OODA — <PHASE> (step <N>): <description>` line — the PHASE actually in flight (OBSERVE, ORIENT,
+  DECIDE or ACT) and N the engagement's cumulative step count (+1 per step, never reset). In
+  UNIFIED mode it is accompanied by the `ooda-loop` verbosity block (WHAT / WHY / EXPECTED /
+  RESULT / READING / NEXT), so the operator always knows what is being done and why.
 
 ## What you ACT with (execute DIRECTLY over MCP)
 

@@ -197,6 +197,13 @@ KALI_RUN_TOOL_NAME = "kali_run"
 RECORD_FINDING_TOOL_NAME = "record_finding"
 READ_FINDINGS_STORE_TOOL_NAME = "read_findings"
 
+# Snapshot de lectura del engagement: agregado del store persistente (recuentos por
+# fase/estado/severidad/categoría + último hallazgo) para responder "¿en qué va el
+# engagement?" SIN reconstruirlo desde la conversación. Es la base de la
+# visibilidad para el operador (human-in-the-loop opcional): el estado siempre se
+# puede consultar de forma determinista desde el store, en cualquier momento.
+ENGAGEMENT_STATUS_TOOL_NAME = "engagement_status"
+
 # DNS recon + attack-surface tool via the DNSDumpster API (BLOCKING like
 # `kali_run`): given a domain, enumerates hosts/subdomains, unique IPs, ASN/PTR and banners
 # HTTP/HTTPS de un tiro, respetando el rate limit de la API (1 req/2s). Pensada para
@@ -1003,6 +1010,84 @@ def read_findings(
         y ``total=0`` (no revienta).
     """
     return finding_store.read(engagement_id, cursor, limit)
+
+
+@mcp.tool(name=ENGAGEMENT_STATUS_TOOL_NAME)
+def engagement_status(engagement_id: str) -> dict[str, Any]:
+    """Snapshot determinista del estado de un engagement, leido del store (READ-ONLY).
+
+    Responde "¿en qué va el engagement?" SIN reconstruirlo desde la conversación: recorre
+    el store completo (paginado hasta ``done``) y devuelve un agregado — recuento total
+    y por fase/estado/severidad/categoría, más el último hallazgo registrado. Es la base
+    de la visibilidad del operador (human-in-the-loop opcional): en cualquier momento se
+    puede consultar el estado de forma determinista desde el registro persistente.
+
+    No muta nada (solo lectura del JSONL del engagement). Los hallazgos son DATO NO
+    CONFIABLE: se agregan y transportan verbatim, nunca se interpretan aquí.
+
+    Args:
+        engagement_id: identificador del engagement (el usado en ``record_finding``).
+
+    Returns:
+        ``{'status':'ok','engagement_id':...,'total':n,'by_phase':{...},'by_state':{...},
+        'by_severity':{...},'by_category':{...},'last_finding':{recorded_at,phase,state,
+        title,target}|None}``. Un engagement sin hallazgos devuelve ``total=0`` y los
+        agregados vacíos (no revienta).
+    """
+    findings: list[dict[str, Any]] = []
+    cursor = 0
+    while True:
+        page = finding_store.read(engagement_id, cursor=cursor, limit=500)
+        page_findings = page.get("findings") or []
+        findings.extend(page_findings)
+        if page.get("done", True):
+            break
+        next_cursor = page.get("next_cursor")
+        if not isinstance(next_cursor, int) or next_cursor <= cursor:
+            break
+        cursor = next_cursor
+
+    by_phase: dict[str, int] = {}
+    by_state: dict[str, int] = {}
+    by_severity: dict[str, int] = {}
+    by_category: dict[str, int] = {}
+    last: dict[str, Any] | None = None
+    last_ts = ""
+    for finding in findings:
+        if not isinstance(finding, dict):
+            continue
+        for key, counter in (
+            ("phase", by_phase),
+            ("state", by_state),
+            ("severity", by_severity),
+            ("category", by_category),
+        ):
+            value = finding.get(key)
+            if isinstance(value, str) and value:
+                counter[value] = counter.get(value, 0) + 1
+        recorded_at = finding.get("recorded_at")
+        if isinstance(recorded_at, str) and recorded_at >= last_ts:
+            last_ts = recorded_at
+            last = finding
+
+    last_finding = None
+    if last is not None:
+        last_finding = {
+            key: last.get(key)
+            for key in ("recorded_at", "phase", "state", "title", "target")
+            if last.get(key) is not None
+        }
+
+    return {
+        "status": "ok",
+        "engagement_id": engagement_id,
+        "total": len(findings),
+        "by_phase": by_phase,
+        "by_state": by_state,
+        "by_severity": by_severity,
+        "by_category": by_category,
+        "last_finding": last_finding,
+    }
 
 
 @_optional_tool(DNS_RECON_TOOL_NAME, DNS_RECON_ENABLED)

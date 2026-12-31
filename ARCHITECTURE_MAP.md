@@ -46,7 +46,7 @@ citations from the README and the design; the details are in the following secti
 ┌───────────────────┐ ┌───────────────────┐
 │  kali (kali-mcp)  │ │  playwright-mcp   │
 │  :8900            │ │  :8931 (/mcp)     │
-│  21 tools (sec.4) │ │  real browser     │
+│  22 tools (sec.4) │ │  real browser     │
 │  artifacts :8901  │ │  (section 5)      │
 └─────────┬─────────┘ └───────────────────┘
           │ GraphQL (internal network, NOT published)
@@ -151,7 +151,7 @@ The HTTP runs API that wraps `vulnerator-mcp` is documented in `docs/http-api.md
 the Bearer is `HERMES_API_SERVER_KEY` (`docs/http-api.md:19`) and the runs endpoint is
 `POST /v1/runs` (`docs/http-api.md:55`).
 
-## 4. MCP Kali (21 tools)
+## 4. MCP Kali (22 tools)
 
 `kali-mcp` server in the `kali` container (`docker/kali/kali_mcp_server.py:1`): exposes
 the pentest tools over FastMCP (`docker/kali/kali_mcp_server.py:119` and `docker/kali/kali_mcp_server.py:225`), on
@@ -172,7 +172,7 @@ plane on 8901 (`docker/kali/kali_mcp_server.py:132`).
   (`docker/kali/tool_streaming.py:173`).
 - Raw shell runner: `shell_exec.run_shell` (`docker/kali/shell_exec.py:177`),
   imported in `docker/kali/kali_mcp_server.py:57`.
-- The 21 tools, with their exact line, are in **Annex A** (section 11).
+- The 22 tools, with their exact line, are in **Annex A** (section 11).
 - Image: `kalilinux/kali-rolling:latest` (`docker/kali/Dockerfile:29`), WORKDIR
   `/opt/kali-mcp` (`docker/kali/Dockerfile:111`), dedicated venv (`docker/kali/Dockerfile:117`)
   and pinned dependencies (`docker/kali/Dockerfile:122`): `prowler==5.44.0`
@@ -337,37 +337,38 @@ gate (`--quick --strict-suites`). The CI gate invokes them in static mode
 Format: `| tool | file:line |`. The line is the `def` line (the `@mcp.tool`
 decorator is on the previous line). Source: AST of each server, without importing them.
 
-### 11.1 kali-mcp (21 tools: 10 core + 11 tier-gated optional)
+### 11.1 kali-mcp (22 tools: 11 core + 11 tier-gated optional)
 
-LITE refactor: the 10 CORE tools are always registered (`@mcp.tool`); the 11
-OPTIONAL tools (`start_collection`, `prowler_scan`, `iam_enum`, `iam_simulate`,
+LITE refactor: the 11 CORE tools are always registered (`@mcp.tool`);
+the 11 OPTIONAL tools (`start_collection`, `prowler_scan`, `iam_enum`, `iam_simulate`,
 `dns_recon`, `caido_graphql`, `caido_request`, `caido_history`, `caido_automate`,
 `caido_intercept`, `caido_proxy`) register via `@_optional_tool` ONLY when their
 tier is enabled (KALI_CLOUD_TOOLS/AWS creds, KALI_CAIDO_TOOLS, DNSDUMPSTER_API_KEY).
 
 | Tool | File:line |
 | --- | --- |
-| `server_info` | `docker/kali/kali_mcp_server.py:283` |
-| `read_tool_logs` | `docker/kali/kali_mcp_server.py:423` |
-| `read_scan_findings` | `docker/kali/kali_mcp_server.py:443` |
-| `start_collection` | `docker/kali/kali_mcp_server.py:496` |
-| `prowler_scan` | `docker/kali/kali_mcp_server.py:525` |
-| `get_scan_status` | `docker/kali/kali_mcp_server.py:542` |
-| `cancel_scan` | `docker/kali/kali_mcp_server.py:563` |
-| `iam_enum` | `docker/kali/kali_mcp_server.py:584` |
-| `iam_simulate` | `docker/kali/kali_mcp_server.py:625` |
-| `kali_exec` | `docker/kali/kali_mcp_server.py:733` |
-| `kali_run` | `docker/kali/kali_mcp_server.py:811` |
-| `record_finding` | `docker/kali/kali_mcp_server.py:884` |
-| `read_findings` | `docker/kali/kali_mcp_server.py:985` |
-| `dns_recon` | `docker/kali/kali_mcp_server.py:1009` |
-| `webtech_scan` | `docker/kali/kali_mcp_server.py:1054` |
-| `caido_graphql` | `docker/kali/kali_mcp_server.py:1102` |
-| `caido_request` | `docker/kali/kali_mcp_server.py:1177` |
-| `caido_history` | `docker/kali/kali_mcp_server.py:1257` |
-| `caido_automate` | `docker/kali/kali_mcp_server.py:1287` |
-| `caido_intercept` | `docker/kali/kali_mcp_server.py:1356` |
-| `caido_proxy` | `docker/kali/kali_mcp_server.py:1470` |
+| `server_info` | `docker/kali/kali_mcp_server.py:290` |
+| `read_tool_logs` | `docker/kali/kali_mcp_server.py:430` |
+| `read_scan_findings` | `docker/kali/kali_mcp_server.py:450` |
+| `start_collection` | `docker/kali/kali_mcp_server.py:503` |
+| `prowler_scan` | `docker/kali/kali_mcp_server.py:532` |
+| `get_scan_status` | `docker/kali/kali_mcp_server.py:549` |
+| `cancel_scan` | `docker/kali/kali_mcp_server.py:570` |
+| `iam_enum` | `docker/kali/kali_mcp_server.py:591` |
+| `iam_simulate` | `docker/kali/kali_mcp_server.py:632` |
+| `kali_exec` | `docker/kali/kali_mcp_server.py:740` |
+| `kali_run` | `docker/kali/kali_mcp_server.py:818` |
+| `record_finding` | `docker/kali/kali_mcp_server.py:891` |
+| `read_findings` | `docker/kali/kali_mcp_server.py:992` |
+| `engagement_status` | `docker/kali/kali_mcp_server.py:1016` |
+| `dns_recon` | `docker/kali/kali_mcp_server.py:1094` |
+| `webtech_scan` | `docker/kali/kali_mcp_server.py:1139` |
+| `caido_graphql` | `docker/kali/kali_mcp_server.py:1187` |
+| `caido_request` | `docker/kali/kali_mcp_server.py:1262` |
+| `caido_history` | `docker/kali/kali_mcp_server.py:1342` |
+| `caido_automate` | `docker/kali/kali_mcp_server.py:1372` |
+| `caido_intercept` | `docker/kali/kali_mcp_server.py:1441` |
+| `caido_proxy` | `docker/kali/kali_mcp_server.py:1555` |
 
 ### 11.2 vulnerator-mcp (6 tools)
 

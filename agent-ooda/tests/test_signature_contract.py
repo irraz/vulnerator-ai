@@ -60,7 +60,10 @@ def test_signature_skill_versions_stay_pinned(repo_root):
     _, fm_web, _ = _load_skill(repo_root, WEB_PENTEST)
     assert fm_web["name"] == WEB_PENTEST and fm_web["version"] == "0.2.0"
     _, fm_orch, _ = _load_skill(repo_root, ORCHESTRATOR)
-    assert fm_orch["name"] == ORCHESTRATOR and fm_orch["version"] == "0.3.0"
+    assert fm_orch["name"] == ORCHESTRATOR and fm_orch["version"] == "0.4.0"
+    # ooda-loop (UNIFIED topology) version stays pinned too.
+    _, fm_loop, _ = _load_skill(repo_root, "ooda-loop")
+    assert fm_loop["name"] == "ooda-loop" and fm_loop["version"] == "0.1.0"
 
 
 def test_signature_sections_and_clauses_pinned_verbatim(repo_root):

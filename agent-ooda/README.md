@@ -27,6 +27,7 @@ The effective tools the model sees are `mcp_kali_<tool>` (the server is named `k
 | `mcp_kali_read_tool_logs` | Orient | Partial output of an async command. |
 | `mcp_kali_record_finding` | Orient/Act | Records a structured finding in the engagement's durable store. |
 | `mcp_kali_read_findings` | Observe/Orient | Re-reads the recorded findings (paginated); the handoff and the report pull from here. |
+| `mcp_kali_engagement_status` | Observe/Orient | Read-only snapshot of the engagement from the store (counts by phase/state/severity + last finding): answers "what is the state?" deterministically — the visibility backbone for the operator. |
 
 **The main action path is `kali_run`** (blocking, one call). For long commands use
 `kali_exec` + `get_scan_status`/`read_tool_logs`.
@@ -48,21 +49,25 @@ agent-ooda/
 ├── README.md                      # this file
 ├── profile/                       # Hermes profile template (versionable distribution)
 │   ├── SOUL.md                    # "OODA executor direct to Kali" persona (honest framing, NOT jailbreak)
-│   ├── config.yaml                # model + minimal toolsets + the two mcp_servers (kali, playwright)
+│   ├── config.yaml                # model + minimal toolsets + the kali MCP (LITE core)
+│   ├── config.web.yaml            # LITE web variant: kali + playwright MCPs
 │   ├── config.yaml.example        # variant with commented placeholders
 │   └── env.example                # secret placeholders (LLM key via OPENROUTER_API_KEY)
 ├── skills/
-│   ├── ooda-orchestrator/SKILL.md # multi-agent cycle: HUNTER → VALIDATOR → GATE → ACTOR, gated by the driver (trivial single-command cycles run inline)
+│   ├── ooda-loop/SKILL.md         # UNIFIED topology: single sequential context, verbose
+│   │                              #   OODA loop, zero delegation (chosen at the handshake)
+│   ├── ooda-orchestrator/SKILL.md # SUBAGENT topology: HUNTER → VALIDATOR → GATE → ACTOR
+│   │                              #   via delegated phase agents (the alternative mode)
 │   ├── ooda-report-handoff/SKILL.md  # return the structured decision to the operator (optional)
 │   ├── pentest-report/SKILL.md    # formal Markdown report at close (reads the findings store)
 │   ├── l3-recon-pivot/SKILL.md    # L3 network recon behind NAT (conditional activation)
 │   ├── aws-pacu-privesc/SKILL.md  # offensive AWS pentest with Pacu (conditional activation)
 │   ├── attack-navigation/SKILL.md # MITRE ATT&CK as the Orient language (cross-cutting)
 │   ├── web-pentest/SKILL.md       # phased web pentest (kali_run + browser via playwright MCP)
-│   ├── recon-swarm/SKILL.md       # parallel OBSERVE branches with delegate_task (read-only collection)
-│   ├── ooda-hunter/SKILL.md       # Observe phase agent: read-only collection into the findings store
-│   ├── ooda-validator/SKILL.md    # Orient+Decide phase agent: reasoning-only, proposes ONE gated action
-│   └── ooda-actor/SKILL.md        # Act phase agent: executes the ONE approved action and records evidence
+│   ├── recon-swarm/SKILL.md       # OBSERVE branch split table (read-only collection)
+│   ├── ooda-hunter/SKILL.md       # Observe phase agent (SUBAGENT topology only)
+│   ├── ooda-validator/SKILL.md    # Orient+Decide phase agent (SUBAGENT topology only)
+│   └── ooda-actor/SKILL.md        # Act phase agent (SUBAGENT topology only)
 ├── context/
 │   └── AGENTS.md                  # engagement rules (project context)
 ├── prompts/

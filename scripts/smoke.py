@@ -813,37 +813,39 @@ def check_tools(rep: Report) -> None:
             )
         return
 
-    # LITE refactor tiers: 21 tools total = 10 CORE (always registered via
+    # LITE refactor tiers: 22 tools total = 11 CORE (always registered via
     # @mcp.tool) + 11 tier-gated OPTIONAL (registered via @_optional_tool only
-    # when their tier is enabled: 4 cloud + 6 caido + dns_recon).
+    # when their tier is enabled: 4 cloud + 6 caido + dns_recon). The 11th core
+    # tool is `engagement_status` (read-only store snapshot for operator visibility).
     optional_names = ast_optional_tool_names(rep, section, KALI_SERVER)
     core_names = {n for n, _ in kali_tools} - optional_names
     if (
-        len(kali_tools) == 21
+        len(kali_tools) == 22
         and len(optional_names) == 11
-        and len(core_names) == 10
+        and len(core_names) == 11
     ):
         rep.ok(
             section,
-            f"kali_mcp_server.py: 21 tools by AST = 10 core + 11 tier-gated "
+            f"kali_mcp_server.py: 22 tools by AST = 11 core + 11 tier-gated "
             f"optional (lines {[l for _, l in kali_tools]})",
         )
     else:
         rep.bad(
             section,
             f"kali_mcp_server.py: {len(kali_tools)} tools by AST "
-            f"(expected 21 = 10 core + 11 optional; got "
+            f"(expected 22 = 11 core + 11 optional; got "
             f"{len(core_names)} core + {len(optional_names)} optional)",
         )
 
-    # 20 *_TOOL_NAME constants: they cover all the tools except `server_info`, which
+    # 21 *_TOOL_NAME constants: they cover all the tools except `server_info`, which
     # uses the plain @mcp.tool() decorator (without name=) and takes the function name.
     tool_names = {n for n, _ in kali_tools}
     const_names = {n for _, n in kali_consts}
     if const_names == tool_names - {"server_info"}:
         rep.ok(
             section,
-            "kali_mcp_server.py: 20 *_TOOL_NAME constants cover the 20 tools with name=",
+            f"kali_mcp_server.py: {len(const_names)} *_TOOL_NAME constants "
+            f"cover the {len(const_names)} tools with name=",
         )
     else:
         rep.bad(

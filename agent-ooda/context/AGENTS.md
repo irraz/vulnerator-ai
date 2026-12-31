@@ -30,6 +30,10 @@ side). These rules bound your behavior.
 
 ## OODA discipline
 
+- **Topology handshake (every new engagement).** Ask the operator the working topology:
+  UNIFIED (`ooda-loop`: single sequential context, verbose, no delegation) or SUBAGENT
+  (`ooda-orchestrator`: orchestrator + phase agents). Follow the chosen skill exclusively —
+  one topology per engagement, never mixed.
 - One step at a time: Observe (`server_info`/`prowler_scan`/`iam_enum`) -> Orient (`iam_simulate`,
   cross-checking evidence) -> Decide (one action) -> Act (`kali_run` / `mcp_playwright_*`) -> read the
   output -> repeat.

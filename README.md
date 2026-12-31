@@ -92,6 +92,18 @@ the driving brain is [Hermes](https://github.com/NousResearch/hermes) and the
 tools run on a Kali governed by an MCP server. Hermes decides what
 to run and launches it **directly** against the target through the Kali MCP.
 
+Every new engagement starts by asking the operator the **working topology**:
+
+- **UNIFIED** (`ooda-loop`) — one sequential context runs the whole loop inline, verbose
+  about every step (what, why, expected signal, result, reading, next). Zero delegation:
+  the operator sees everything in a single stream. Recommended.
+- **SUBAGENT** (`ooda-orchestrator`) — the phases run as delegated phase agents
+  (HUNTER / VALIDATOR / ACTOR) with the orchestrator gating them. The original topology,
+  unchanged.
+
+One topology per engagement, never mixed. Both write to the same findings store, and the
+read-only `engagement_status` tool answers "what is the state?" in either mode.
+
 It is a deliberately minimal design: **no core, no REST API, no UI, no gates**.
 The agent, two tool MCP servers, the Caido web-security toolkit, the MCP front door, the web GUI
 and two live-screen containers (a visible browser and a Caido director), with the agent driving end
@@ -112,10 +124,11 @@ Hermes talks **directly** to the kali-mcp server; that is the whole engine. Ever
 | **full tools** | heavy pentest CLIs baked into the kali image (ffuf, sqlmap, gobuster, impacket, wpscan, webanalyze, bloodhound, prowler, scoutsuite, cloudsplaining, pacu) | `./install.sh --full-tools` or `KALI_FULL_TOOLS=1` in `.env` |
 | **Juice Shop** | OWASP Juice Shop practice target | `./install.sh --with-juice-shop` |
 
-The same tiering applies to the **tool surface** of kali-mcp: the 10 core tools
+The same tiering applies to the **tool surface** of kali-mcp: the 11 core tools
 (`kali_run`, `kali_exec`, `cancel_scan`, `get_scan_status`, `read_tool_logs`,
-`read_scan_findings`, `record_finding`, `read_findings`, `webtech_scan`, `server_info`) are always
-registered; the cloud tools (`start_collection`, `prowler_scan`, `iam_enum`, `iam_simulate`)
+`read_scan_findings`, `record_finding`, `read_findings`, `engagement_status`,
+`webtech_scan`, `server_info`) are always registered; the cloud tools
+(`start_collection`, `prowler_scan`, `iam_enum`, `iam_simulate`)
 register when AWS credentials exist or `KALI_CLOUD_TOOLS=1`; the `caido_*` tools register with
 `KALI_CAIDO_TOOLS=1` (the `web` overlay sets it); `dns_recon` registers when `DNSDUMPSTER_API_KEY`
 exists. Absent tools are never faked: `server_info` reports them as absent.

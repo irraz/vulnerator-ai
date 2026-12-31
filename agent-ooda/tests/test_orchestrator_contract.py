@@ -19,11 +19,12 @@ ORCHESTRATOR = "ooda-orchestrator"
 
 EXPECTED_FRONTMATTER: dict = {
     "name": ORCHESTRATOR,
-    "version": "0.3.0",
+    "version": "0.4.0",
     "author": "vulnerator-ai",
     "license": "MIT",
     "requires_tools": ["mcp_kali_kali_run"],
     "related_skills": [
+        "ooda-loop",
         "ooda-hunter",
         "ooda-validator",
         "ooda-actor",
@@ -111,30 +112,32 @@ def test_three_no_progress_stop(repo_root: Path) -> None:
 
 
 def test_description_triggers_on_engagement_prompts(repo_root: Path) -> None:
-    """The frontmatter description must win activation over engagement/pentest/CTF prompts,
-    unambiguously claiming the default for both new and resumed engagements, and folding the
-    trivial-single-command-cycle case in as this skill's own inline allowance (no pointer to a
-    separate fallback skill)."""
+    """The frontmatter description claims the SUBAGENT topology, selected at the engagement
+    handshake, and points at the UNIFIED alternative (ooda-loop) so the two loop skills are
+    mutually exclusive and neither claims to be the default for every engagement."""
     _, fm, _ = _load_skill(repo_root)
     description = fm["description"]
-    assert "DEFAULT skill for ANY engagement/pentest/CTF OODA loop, new or resumed" in description
+    assert "SUBAGENT topology OODA loop" in description
+    assert "selected at the engagement handshake" in description
+    assert "ooda-loop" in description, "the description must name the UNIFIED alternative"
     assert "pentest-ooda" not in description
     assert "trivial single-command cycle" in description
-    for trigger in ("engagement", "pentest", "CTF", "default", "delegated phase agents"):
+    for trigger in ("engagement", "pentest", "CTF", "delegated phase agents"):
         assert trigger.lower() in description.lower(), f"description must carry {trigger!r}"
 
 
 def test_top_of_file_rule_banner(repo_root: Path) -> None:
-    """The MUST/MUST NOT clause sits as a short literal rule at the very top of the file,
-    right after the frontmatter — before any other content, folding the trivial-single-command
-    exception in as a one-line judgment call rather than pointing at a separate skill. (The
-    blockquote carries a `>` at the start of each wrapped line, preserved here because the test
-    flattens whitespace only, not blockquote markers.)"""
+    """The RULE sits as a short literal block at the very top of the file, right after the
+    frontmatter: this skill is the SUBAGENT topology, chosen at the engagement handshake, with
+    the UNIFIED loop (ooda-loop) as the alternative and the trivial-single-command exception
+    folded in as a one-line judgment call. (The blockquote carries a `>` at the start of each
+    wrapped line, preserved here because the test flattens whitespace only.)"""
     _, _, body = _load_skill(repo_root)
     flat = " ".join(body.split())
-    assert flat.startswith("> **RULE: this is the DEFAULT skill for every engagement")
+    assert flat.startswith("> **RULE: this is the SUBAGENT topology")
+    assert "ooda-loop" in flat, "the banner must name the UNIFIED alternative"
     assert "pentest-ooda" not in flat
-    assert "one-line > judgment call, not a different skill" in flat
+    assert "one-line judgment call, not a different skill" in flat
     assert body.index("> **RULE:") < body.index("# The multi-agent OODA cycle")
 
 
@@ -155,12 +158,8 @@ def test_gate_rejection_type_distinction(repo_root: Path) -> None:
 # SOUL.md's DEFAULT METHOD bullet states `ooda-orchestrator` as the only engagement-loop
 # skill now; the trivial-single-command-cycle exception is a pointer into that skill's own
 # RULE banner, not a restated copy of it, so the two can never drift out of sync.
-SOUL_DEFAULT_METHOD_BULLET_MARKER = "- **DEFAULT METHOD.**"
-SOUL_POINTER_CLAUSE = (
-    "`ooda-orchestrator` is how every engagement runs now, new or resumed — read its own "
-    "top-of-file RULE for the one exception: a single trivial one-command cycle, which it runs "
-    "inline itself, not a different skill."
-)
+SOUL_DEFAULT_METHOD_BULLET_MARKER = "- **DEFAULT METHOD"
+SOUL_POINTER_CLAUSE = "asking the operator the working topology"
 
 
 def _soul_default_method_bullet(repo_root: Path) -> str:
@@ -171,17 +170,19 @@ def _soul_default_method_bullet(repo_root: Path) -> str:
 
 
 def test_soul_composition_must_clause(repo_root: Path) -> None:
-    """SOUL.md's DEFAULT METHOD bullet names `ooda-orchestrator` as the only engagement-loop
-    skill and points at its own RULE banner for the trivial-cycle exception, never restating the
-    MUST/MUST NOT/STOP-and-switch clause, and never mentioning pentest-ooda as a choice."""
+    """SOUL.md's DEFAULT METHOD bullet describes the two-topology handshake (UNIFIED ooda-loop
+    vs SUBAGENT ooda-orchestrator, chosen per engagement, never mixed), never mentioning
+    pentest-ooda. Phase visibility stays a standing operator requirement in the same section."""
     bullet = _soul_default_method_bullet(repo_root)
     assert SOUL_POINTER_CLAUSE in bullet
+    assert "UNIFIED" in bullet and "ooda-loop" in bullet
+    assert "SUBAGENT" in bullet and "ooda-orchestrator" in bullet
     assert "pentest-ooda" not in bullet
     for drifted in ("MUST NOT", "STOP and switch"):
         assert drifted not in bullet
     # Phase visibility is a standing operator requirement: the mandatory OODA line literal
-    # stays inside the same bullet.
-    assert "`OODA — <PHASE> (step <N>)`" in bullet
+    # stays inside the same section (the literal may carry a `: <description>` suffix).
+    assert "OODA — <PHASE> (step <N>)" in bullet
 
 
 def test_default_method_clause(repo_root: Path) -> None:
