@@ -38,6 +38,7 @@ import html as _html
 import re
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
 
 import artifact_store
 import finding_store
@@ -48,6 +49,9 @@ REPORT_NAME = "pentest-report.md"
 
 # Canonical name of the deterministic HTML report (same artifact plane as the Markdown).
 REPORT_HTML_NAME = "pentest-report.html"
+
+# Vendored mermaid UMD build (docker/kali/assets/), inlined into the HTML report.
+_ASSET_DIR = Path(__file__).resolve().parent / "assets"
 
 # Deliverable planes accepted by ``generate``/``main``. ``md`` is the legacy default, so the
 # historical artefact (``pentest-report.md``) keeps being produced by a bare invocation.
@@ -730,6 +734,39 @@ def _section(number: str, title: str, inner: str) -> str:
     )
 
 
+def _mermaid_boot_script() -> str:
+    """Mermaid boot script for the HTML report.
+
+    PREFERRED: the vendored UMD build inlined (docker/kali/assets/mermaid.min.js).
+    The Webapp preview renders HTML files inside a srcdoc iframe whose CSP
+    (script-src 'unsafe-inline'; default-src 'none') blocks EXTERNAL scripts — a
+    CDN module import never loads there — while inline scripts still run; the UMD
+    build sets globalThis.mermaid, so the boot is a plain initialize() call.
+    Inlining also keeps the report self-contained OFFLINE.
+
+    `<!--` and `</script` occurrences are backslash-escaped so the HTML tokenizer
+    cannot enter script-data-escaped state early; both escapes are value-preserving
+    inside the JS strings/regexes where they occur.
+
+    FALLBACK (asset absent or empty): the CDN ESM import, as before 2.4.3.
+    """
+    init = "mermaid.initialize({ startOnLoad: true, theme: 'dark' });\n"
+    cdn = (
+        '<script type="module">\n'
+        "  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';\n"
+        + init
+        + "</script>\n"
+    )
+    try:
+        js = (_ASSET_DIR / "mermaid.min.js").read_text(encoding="utf-8")
+    except OSError:
+        return cdn
+    if not js.strip():
+        return cdn
+    js = js.replace("<!--", "<\\!--").replace("</script", "<\\/script")
+    return "<script>\n" + js + "\n" + init + "</script>\n"
+
+
 def render_html(engagement_id: str, findings: list[dict], generated_at: str | None = None) -> str:
     """Renders the deterministic Vulnerator-AI HTML report from the list of findings.
 
@@ -928,8 +965,9 @@ def render_html(engagement_id: str, findings: list[dict], generated_at: str | No
     )
 
     # --- 07 / Engagement state diagram (Mermaid; same deterministic logic as
-    # engagement_status). Rendered by mermaid.js when reachable (CDN below);
-    # offline the sanitized source stays readable inside the styled <pre>.
+    # engagement_status). Rendered by the vendored mermaid.js INLINED in the page
+    # (_mermaid_boot_script: the Webapp preview CSP blocks external scripts);
+    # without JS the sanitized source stays readable inside the styled <pre>.
     diagram_html = (
         '<pre class="mermaid" style="background:#0d0d12;color:#c9d1d9;border:1px solid #2a2a35;'
         'border-radius:6px;padding:14px;font-size:12px;overflow-x:auto;white-space:pre;">'
@@ -985,10 +1023,8 @@ def render_html(engagement_id: str, findings: list[dict], generated_at: str | No
         '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
         f"<title>Vulnerator-AI — Pentest Report: {e(engagement_id)}</title>\n"
         "<style>" + _HTML_CSS + "</style>\n"
-        '<script type="module">\n'
-        "  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';\n"
-        "  mermaid.initialize({ startOnLoad: true, theme: 'dark' });\n"
-        "</script>\n</head>\n<body>\n"
+        + _mermaid_boot_script()
+        + "</head>\n<body>\n"
         + body
         + "\n</body>\n</html>\n"
     )

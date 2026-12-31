@@ -236,6 +236,19 @@ def test_render_html_has_mermaid_state_diagram():
     assert "mermaid.initialize" in document
 
 
+def test_render_html_inlines_vendored_mermaid():
+    # The Webapp preview CSP (script-src 'unsafe-inline', no external hosts)
+    # blocks the CDN import: the vendored UMD build must be inlined instead.
+    document = report_gen.render_html("eng-inline", _example_findings(), generated_at=_FIXED_TIME)
+    assert "cdn.jsdelivr" not in document
+    assert 'globalThis["mermaid"]' in document
+    assert "mermaid.initialize" in document
+    # The tokenizer escapes must not leave a raw unpaired marker that could
+    # swallow the rest of the page: the body must still parse after the script.
+    tail = document.split("</script>", 1)
+    assert len(tail) == 2 and "</head>" in tail[1] and 'class="mermaid"' in tail[1]
+
+
 def test_render_html_escapes_untrusted_evidence():
     finding = {
         "title": "<script>alert('title')</script>",

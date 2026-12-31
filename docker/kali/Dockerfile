@@ -240,6 +240,9 @@ COPY docker/kali/finding_store.py ./finding_store.py
 # Generador del informe de pentest (skill pentest-report): LEE el store de hallazgos y
 # produce un Markdown que deja como artefacto. STDLIB PURA; se invoca con kali_run.
 COPY docker/kali/report_gen.py ./report_gen.py
+# Vendored mermaid UMD, inlined into the HTML report (the Webapp preview CSP
+# blocks the CDN import; see report_gen._mermaid_boot_script).
+COPY docker/kali/assets/ ./assets/
 # Scope-guard (opt-in, v1.3.0): valida DETERMINISTAMENTE el destino de kali_run/kali_exec
 # ANTES de ejecutar. STDLIB PURA. Lo importa kali_mcp_server (import scope_guard), por lo que
 # MUST be in the image even though the guard is disabled by default; without this COPY the

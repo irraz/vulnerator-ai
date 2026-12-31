@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.3] - 2026-12-31
+
+### Fixed
+
+- **Mermaid diagram now renders in the Webapp preview.** The HTML report loaded mermaid from a CDN via a module import; the Webapp renders HTML files inside a srcdoc iframe whose CSP (`script-src 'unsafe-inline'`, `default-src 'none'`) blocks EXTERNAL scripts, so the diagram stayed raw `<pre>` text. `report_gen.py` now inlines the vendored UMD build (`docker/kali/assets/mermaid.min.js`, mermaid@11) — inline scripts still run under the CSP and the report is self-contained OFFLINE; the CDN import remains only as a fallback when the asset is absent. `<!--`/`</script` backslash-escaped for the HTML tokenizer; Dockerfile COPYs the asset; `check_quick_fix_comments.py` excludes `*.min.js` (vendored third-party debt). CHANGELOG/VERSION bump. New contract test `test_render_html_inlines_vendored_mermaid`.
+
 ## [2.4.2] - 2026-12-31
 
 ### Fixed

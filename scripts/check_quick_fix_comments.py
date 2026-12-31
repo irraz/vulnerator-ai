@@ -9,6 +9,8 @@ positives in this repo; with it, 0.
 
 Scope: code and configuration files (``.py``, ``.sh``, ``.yaml``...).
 Tests are not excluded: a marker injected into a test is also a finding.
+Vendored/generated bundles (``*.min.js``) are out of scope: their markers are
+third-party debt, not ours (e.g. assets/mermaid.min.js).
 
 Mid-line detection scope: only in ``.py``, and only on real ``COMMENT``
 tokens (``tokenize``), which is the only deterministic way to avoid flagging a
@@ -90,6 +92,8 @@ EXCLUDED_DIRS = {
 
 def is_code_file(path: Path) -> bool:
     """True if the file is in the rule's scope."""
+    if path.name.endswith(".min.js"):
+        return False  # vendored/generated bundle: third-party debt, not ours
     return path.name in CODE_NAMES or path.suffix.lower() in CODE_SUFFIXES
 
 
