@@ -115,6 +115,11 @@ the handshake; if you are reading this skill, UNIFIED was chosen.
    Deliver the REFERENCE of the artifact; NEVER replace that execution with a hand-written
    report: the deliverable is the artifact on the data plane, not text in the chat.
 
+   The closing report embeds the engagement's Mermaid state diagram (the same
+   `diagram_mermaid` as `engagement_status`). Surface that FINAL diagram in the closing
+   summary too — on any surface that renders Mermaid (the Webapp `:9120`) — so the
+   engagement ends with its visual state summary.
+
 ## Visibility for the operator (human-in-the-loop is OPTIONAL)
 
 - The operator follows the loop through your verbose blocks, not through hidden work: there is

@@ -17,9 +17,11 @@ of being hand-written by the model.
 
 Report structure (distilled from public pentest templates, with attribution —
 Theophilus/athena-pentest and Marmeus/pentesting-report-generator): engagement details,
-executive summary (non-technical), severity table, methodology (OODA/PTES/OWASP),
-findings with CVSS 3.1 + CWE and reproducible evidence, remediation. CVSS/severity only for
-CONFIRMED findings (coherent with the "no finding without evidence" discipline).
+executive summary (non-technical), severity table, engagement state diagram (Mermaid —
+the same deterministic `mermaid.py` logic as `engagement_status`), methodology
+(OODA/PTES/OWASP), findings with CVSS 3.1 + CWE and reproducible evidence, remediation.
+CVSS/severity only for CONFIRMED findings (coherent with the "no finding without evidence"
+discipline).
 
 OUTPUT LANGUAGE: the reports are emitted in ENGLISH (aligned with the repo's public
 documentation). This module's comments/docstrings are in English, like the rest of
@@ -39,6 +41,7 @@ from datetime import datetime, timezone
 
 import artifact_store
 import finding_store
+from mermaid import mermaid_flowchart
 
 # Canonical name of the Markdown report inside the engagement directory (downloadable artifact).
 REPORT_NAME = "pentest-report.md"
@@ -159,6 +162,24 @@ def _finding_section(index: int, finding: dict) -> list[str]:
     return lines
 
 
+def _engagement_diagram(findings: list[dict]) -> str:
+    """Deterministic Mermaid state diagram of the engagement (shared logic: mermaid.py —
+    the same function `engagement_status` carries). Aggregates are recomputed here from
+    the findings list so the report stays a PURE function of its inputs."""
+    by_phase: dict[str, int] = {}
+    by_state_counts: dict[str, int] = {}
+    for finding in findings:
+        if not isinstance(finding, dict):
+            continue
+        phase = finding.get("phase")
+        if isinstance(phase, str) and phase:
+            by_phase[phase] = by_phase.get(phase, 0) + 1
+        state = finding.get("state")
+        if isinstance(state, str) and state:
+            by_state_counts[state] = by_state_counts.get(state, 0) + 1
+    return mermaid_flowchart(by_phase, by_state_counts, findings)
+
+
 def render_markdown(engagement_id: str, findings: list[dict], generated_at: str | None = None) -> str:
     """Renders the full Markdown report from the list of findings.
 
@@ -214,6 +235,14 @@ def render_markdown(engagement_id: str, findings: list[dict], generated_at: str 
         lines.append(f"| {_STATE_LABEL[state]} | {len(by_state[state])} |")
     if extra:
         lines.append(f"| Other | {len(extra)} |")
+    lines.append("")
+
+    # --- Engagement state diagram (Mermaid, deterministic from the store) ---
+    lines.append("## Engagement state diagram")
+    lines.append("")
+    lines.append("```mermaid")
+    lines.append(_engagement_diagram(findings))
+    lines.append("```")
     lines.append("")
 
     # --- Methodology ---
@@ -898,6 +927,16 @@ def render_html(engagement_id: str, findings: list[dict], generated_at: str | No
         '<ul class="scope-list">' + scope_items + '</ul><div class="scope-note">' + scope_note + "</div>"
     )
 
+    # --- 07 / Engagement state diagram (Mermaid; same deterministic logic as
+    # engagement_status). Rendered by mermaid.js when reachable (CDN below);
+    # offline the sanitized source stays readable inside the styled <pre>.
+    diagram_html = (
+        '<pre class="mermaid" style="background:#0d0d12;color:#c9d1d9;border:1px solid #2a2a35;'
+        'border-radius:6px;padding:14px;font-size:12px;overflow-x:auto;white-space:pre;">'
+        + e(_engagement_diagram(findings))
+        + "</pre>"
+    )
+
     body = f"""<header class="site-header">
   <div class="logo">VULNERATOR<span>-AI</span></div>
   <div class="tagline">OODA Pentest Engine · Automated Security Assessment</div>
@@ -927,6 +966,7 @@ def render_html(engagement_id: str, findings: list[dict], generated_at: str | No
   {_section("04", "Evaluated & Discarded Vectors", vectors_html)}
   {_section("05", "Remediation", remediation_html)}
   {_section("06", "Scope Compliance", scope_html)}
+  {_section("07", "Engagement State Diagram", diagram_html)}
 
 </div>
 
@@ -944,7 +984,11 @@ def render_html(engagement_id: str, findings: list[dict], generated_at: str | No
         '<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
         f"<title>Vulnerator-AI — Pentest Report: {e(engagement_id)}</title>\n"
-        "<style>" + _HTML_CSS + "</style>\n</head>\n<body>\n"
+        "<style>" + _HTML_CSS + "</style>\n"
+        '<script type="module">\n'
+        "  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';\n"
+        "  mermaid.initialize({ startOnLoad: true, theme: 'dark' });\n"
+        "</script>\n</head>\n<body>\n"
         + body
         + "\n</body>\n</html>\n"
     )

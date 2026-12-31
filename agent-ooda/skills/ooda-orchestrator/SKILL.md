@@ -144,6 +144,10 @@ The LAST action is the closing report, produced by running the generator via `ka
 Deliver the REFERENCE of the artifact; NEVER replace that execution with a report hand-written in
 the response: the deliverable is the artifact on the data plane, not text in the chat.
 
+The closing report embeds the engagement's Mermaid state diagram (the same `diagram_mermaid` as
+`engagement_status`). Surface that FINAL diagram in the closing summary too — on any surface that
+renders Mermaid (the Webapp `:9120`) — so the engagement ends with its visual state summary.
+
 ## Invariants (unchanged by composition)
 
 - **One ACTOR in flight, gated.** Never dispatch a second Actor before the first returns, and

@@ -6,7 +6,10 @@ They do not import `mcp`/`anyio`: only standard library + pytest. They verify:
   - evidence (command/output) is rendered verbatim in code blocks;
   - el resumen ejecutivo refleja "sin confirmados" cuando no los hay (no dice "seguro");
   - ``generate`` lee del store y stagea el Markdown como artefacto descargable;
-  - ``main`` writes the readable line and returns 0.
+  - ``main`` writes the readable line and returns 0;
+  - el cierre incluye el diagrama de estado Mermaid (``mermaid.py`` compartido con
+    ``engagement_status``): bloque ``mermaid`` en el Markdown y sección 07 + script
+    CDN (con degradación a texto) en el HTML; determinista y saneado.
 """
 
 from __future__ import annotations
@@ -193,6 +196,44 @@ def test_render_html_empty_store_keeps_sections_without_secure_claim():
     assert 'class="cvss-hero"' in document
     assert "No exploitable finding was confirmed" in document
     assert "secure system" in document  # only to deny that verdict
+
+
+# ------------------------------------------------------------- mermaid state diagram
+
+
+def test_render_markdown_has_mermaid_state_diagram():
+    findings = [
+        {"title": "SQLi confirmada", "phase": "act", "state": "confirmed", "severity": "high"},
+        {"title": "propuesta nuclei", "phase": "decide", "state": "hypothesis"},
+    ]
+    md = report_gen.render_markdown("eng-mmd", findings, generated_at="2026-01-01T00:00:00Z")
+    assert "## Engagement state diagram" in md
+    assert "```mermaid" in md
+    assert "flowchart LR" in md
+    # Ramificación: nodo por hallazgo con título saneado + severidad.
+    assert "SQLi confirmada (high)" in md
+    assert "DEC --> f" in md
+    assert "classDef" in md
+    # Determinista: dos llamadas -> informe idéntico.
+    md2 = report_gen.render_markdown("eng-mmd", findings, generated_at="2026-01-01T00:00:00Z")
+    assert md == md2
+
+
+def test_render_markdown_diagram_on_empty_store():
+    md = report_gen.render_markdown("eng-vacio", [], generated_at="2026-01-01T00:00:00Z")
+    assert "## Engagement state diagram" in md
+    assert "OBSERVE<br/>0" in md
+    assert "hypothesis: 0" in md
+
+
+def test_render_html_has_mermaid_state_diagram():
+    document = report_gen.render_html("eng-mmd-html", _example_findings(), generated_at=_FIXED_TIME)
+    assert "07 /" in document
+    assert "Engagement State Diagram" in document
+    assert 'class="mermaid"' in document
+    assert "flowchart LR" in document
+    # CDN con degradación: si mermaid.js no llega, el fuente saneado queda legible.
+    assert "mermaid.initialize" in document
 
 
 def test_render_html_escapes_untrusted_evidence():

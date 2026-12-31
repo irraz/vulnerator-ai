@@ -187,6 +187,10 @@ RUN if [ "$FULL_TOOLS" = "1" ]; then \
 # tool_streaming.py: helper de streaming de salida de tools en vivo (ring buffer +
 # ejecucion con kill del grupo de procesos al timeout). Lo importa kali_mcp_server.
 COPY docker/kali/tool_streaming.py ./tool_streaming.py
+# Mermaid state diagram, STDLIB PURA, compartida entre `engagement_status`
+# (kali_mcp_server) y el informe de cierre (report_gen.py): esqueleto OODA
+# ramificado con un nodo por hallazgo saneado.
+COPY docker/kali/mermaid.py ./mermaid.py
 # Plano de DATOS, STDLIB PURA: staging del crudo (artifact_store), servidor HTTP que lo
 # streaming delivery (artifact_http) and scan finalization (prowler_artifact). The
 # importa kali_mcp_server / collector_runner.
