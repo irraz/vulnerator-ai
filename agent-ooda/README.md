@@ -27,7 +27,7 @@ The effective tools the model sees are `mcp_kali_<tool>` (the server is named `k
 | `mcp_kali_read_tool_logs` | Orient | Partial output of an async command. |
 | `mcp_kali_record_finding` | Orient/Act | Records a structured finding in the engagement's durable store. |
 | `mcp_kali_read_findings` | Observe/Orient | Re-reads the recorded findings (paginated); the handoff and the report pull from here. |
-| `mcp_kali_engagement_status` | Observe/Orient | Read-only snapshot of the engagement from the store (counts by phase/state/severity + last finding + `diagram_mermaid` flowchart): answers "what is the state?" deterministically — the visibility backbone for the operator; the Mermaid diagram renders in the Webapp (`:9120`). |
+| `mcp_kali_engagement_status` | Observe/Orient | Read-only snapshot of the engagement from the store (counts by phase/state/severity + last finding + `diagram_mermaid` flowchart — OODA backbone **branched with one sanitized node per finding**, colored by state): answers "what is the state?" deterministically — the visibility backbone for the operator; the Mermaid diagram renders in the Webapp (`:9120`). |
 
 **The main action path is `kali_run`** (blocking, one call). For long commands use
 `kali_exec` + `get_scan_status`/`read_tool_logs`.

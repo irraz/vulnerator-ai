@@ -8,8 +8,9 @@ de hallazgos temporal (``KALI_ARTIFACTS_DIR`` apunta a tmp). Se fija:
   - store poblado -> agregados correctos por fase/estado/severidad/categoría y el
     ``last_finding`` correcto (el timestamp más reciente);
   - ``diagram_mermaid`` es determinista, es Mermaid válido (``flowchart LR``) y se
-    deriva SOLO de recuentos: el texto libre (engagement_id, títulos) NUNCA entra en
-    el diagrama (los hallazgos son dato no confiable).
+    deriva del store: esqueleto OODA + un nodo por hallazgo con el título SANEADO
+    (aplanado, truncado, comillas escapadas; el engagement_id nunca entra) y el
+    estado como color (classDef). Tope de nodos por fase con "+N más".
 """
 
 from __future__ import annotations
@@ -112,10 +113,10 @@ def test_agregados_correctos_y_last_finding(server):
     assert last["state"] == "confirmed"
 
 
-def test_diagram_mermaid_es_determinista_y_sin_texto_libre(server):
+def test_diagram_mermaid_es_determinista_y_sanea_texto(server):
     eid = "eng-diagrama"
-    _record(server, eid, title="Hallazgo con id'y y \"comillas\"", phase="observe",
-            state="hypothesis", category="recon")
+    _record(server, eid, title="Hallazgo con id'y y \"comillas\" y\nsalto_de_linea",
+            phase="observe", state="hypothesis", category="recon")
     out = server.engagement_status(eid)
     diagram = out["diagram_mermaid"]
     # Determinista: dos llamadas producen el mismo string.
@@ -124,9 +125,36 @@ def test_diagram_mermaid_es_determinista_y_sin_texto_libre(server):
     assert diagram.startswith("flowchart LR")
     assert "OBSERVE<br/>1" in diagram
     assert "ORIENT<br/>0" in diagram
-    # El texto libre NO entra en el diagrama (dato no confiable): ni id ni título.
+    # El engagement_id NO entra (dato no confiable), pero el SÍ el título sanitizado:
     assert eid not in diagram
-    assert "Hallazgo" not in diagram
+    assert "#quot;comillas#quot;" in diagram          # comillas escapadas
+    assert "salto_de_linea" in diagram                 # whitespace aplanado
+    label_line = next(ln for ln in diagram.splitlines() if "salto_de_linea" in ln)
+    assert label_line.strip().startswith("f001[")      # el título va en UNA línea
+    # Ramificación: un nodo por hallazgo colgado de su fase + classDef del estado.
+    assert 'f001["' in diagram
+    assert "OBS --> f001" in diagram
+    assert "classDef hypothesis" in diagram
+
+
+def test_diagram_trunca_titulos_largos(server):
+    eid = "eng-truncado"
+    _record(server, eid, title="X" * 200, phase="observe", state="partial",
+            category="recon")
+    diagram = server.engagement_status(eid)["diagram_mermaid"]
+    assert "…" in diagram                              # truncado con ellipsis
+    assert "X" * 200 not in diagram                    # el título completo NO entra
+    assert "classDef partial" in diagram
+
+
+def test_diagram_tope_por_fase(server):
+    eid = "eng-tope"
+    for i in range(12):
+        _record(server, eid, title=f"F{i:02d}", phase="observe", state="partial",
+                category="recon")
+    diagram = server.engagement_status(eid)["diagram_mermaid"]
+    assert "+2 más en OBSERVE" in diagram              # 12 hallazgos, tope 10
+    assert "OBSERVE<br/>12" in diagram                 # el recuento sigue siendo exacto
 
 
 def test_diagram_refleja_estados(server):

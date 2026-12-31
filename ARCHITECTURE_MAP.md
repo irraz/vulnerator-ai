@@ -360,15 +360,15 @@ tier is enabled (KALI_CLOUD_TOOLS/AWS creds, KALI_CAIDO_TOOLS, DNSDUMPSTER_API_K
 | `kali_run` | `docker/kali/kali_mcp_server.py:818` |
 | `record_finding` | `docker/kali/kali_mcp_server.py:891` |
 | `read_findings` | `docker/kali/kali_mcp_server.py:992` |
-| `engagement_status` | `docker/kali/kali_mcp_server.py:1039` |
-| `dns_recon` | `docker/kali/kali_mcp_server.py:1121` |
-| `webtech_scan` | `docker/kali/kali_mcp_server.py:1166` |
-| `caido_graphql` | `docker/kali/kali_mcp_server.py:1214` |
-| `caido_request` | `docker/kali/kali_mcp_server.py:1289` |
-| `caido_history` | `docker/kali/kali_mcp_server.py:1369` |
-| `caido_automate` | `docker/kali/kali_mcp_server.py:1399` |
-| `caido_intercept` | `docker/kali/kali_mcp_server.py:1468` |
-| `caido_proxy` | `docker/kali/kali_mcp_server.py:1582` |
+| `engagement_status` | `docker/kali/kali_mcp_server.py:1152` |
+| `dns_recon` | `docker/kali/kali_mcp_server.py:1235` |
+| `webtech_scan` | `docker/kali/kali_mcp_server.py:1280` |
+| `caido_graphql` | `docker/kali/kali_mcp_server.py:1328` |
+| `caido_request` | `docker/kali/kali_mcp_server.py:1403` |
+| `caido_history` | `docker/kali/kali_mcp_server.py:1483` |
+| `caido_automate` | `docker/kali/kali_mcp_server.py:1513` |
+| `caido_intercept` | `docker/kali/kali_mcp_server.py:1582` |
+| `caido_proxy` | `docker/kali/kali_mcp_server.py:1696` |
 
 ### 11.2 vulnerator-mcp (6 tools)
 

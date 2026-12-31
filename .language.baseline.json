@@ -2,11 +2,11 @@
   "entries": {
     "03748136f54cc7209aadf0bb691f3ff52588038348d1f94301a4357a04501a7d": {
       "count": 1,
-      "first": "docker/kali/kali_mcp_server.py:1044"
+      "first": "docker/kali/kali_mcp_server.py:1157"
     },
-    "0ded75b4e12ff3ba61e993e763e8a4feeaba8bc8c8465863b6a15c6aa9c88922": {
+    "08a46af116e8e26fe8924c084aeba3ede5a75d7a3ad5977aa2a7e49ba39c421b": {
       "count": 1,
-      "first": "docker/kali/kali_mcp_server.py:1017"
+      "first": "docker/kali/kali_mcp_server.py:1088"
     },
     "104323a028f639ce3b22417baacd2b5624789035fc8a974103e24bb85746c981": {
       "count": 1,
@@ -26,27 +26,39 @@
     },
     "1b7194e1089cce17f4bd30c9f89cf535df515008121ea459df374974ddd12e86": {
       "count": 1,
-      "first": "docker/kali/kali_mcp_server.py:1042"
-    },
-    "1d6755ef8578ed11d65c29f4164da11494940ec16e426446e0ddda4c76b67bdb": {
-      "count": 1,
-      "first": "docker/kali/tests/test_engagement_status.py:127"
+      "first": "docker/kali/kali_mcp_server.py:1155"
     },
     "23fbd0d160a43fcf7b9fa3ff33fc8652d902a773a3ee91bd2af5d54b6e700938": {
       "count": 1,
       "first": "docker/kali/requirements.txt:19"
     },
+    "2b002968aa809f93aaaa34504633af2264e3485cad3b4c651e91ec8b8ccced24": {
+      "count": 1,
+      "first": "docker/kali/kali_mcp_server.py:1060"
+    },
+    "2eba994ff4f3ec7c9608655f0c760c637312ef102feccdc6044d8feb825d4983": {
+      "count": 1,
+      "first": "docker/kali/tests/test_engagement_status.py:128"
+    },
+    "3fcd55d1869ddedaec0e84e09eae4f67deb29d5a09a755c722c10242f9b61257": {
+      "count": 1,
+      "first": "docker/kali/tests/test_engagement_status.py:134"
+    },
     "49f1c7b52f2335692ba47eadd80b3468456cee9d5609cc4496fa6aea3091a230": {
       "count": 1,
       "first": "docker/kali/tests/test_engagement_status.py:6"
     },
-    "4ab51aca5a5fda299e35b2e55c62001e37ba3b21ca9b92f6270212f1bb560c98": {
+    "5af31fc938554c9059dbeaf48233b403ce002a01e07ce3987aae890905dc9e87": {
       "count": 1,
-      "first": "docker/kali/kali_mcp_server.py:1060"
+      "first": "docker/kali/kali_mcp_server.py:1061"
     },
     "5bab8bb6eca2cf81f5fa5bed745b99d299260ba553e5e48805e9e562628d31da": {
       "count": 1,
       "first": "docker/kali/tests/test_engagement_status.py:3"
+    },
+    "628d27a6ea8c726110dcd0793a9cb2623281341e79500734b7a7fcba3be747b1": {
+      "count": 1,
+      "first": "docker/kali/kali_mcp_server.py:1058"
     },
     "6576ab45b52567f6a3f08f76733942adb51dcee72c14d60f644e0d0cddf35e66": {
       "count": 1,
@@ -60,33 +72,65 @@
       "count": 1,
       "first": "docker/kali/kali_mcp_server.py:201"
     },
-    "68693eb813d538872f06f6cac28274e521ab24fef8c24ff07f31c7775bec409d": {
+    "6e00880154ca34ed836a40abeb63266a50b3692b3bb7c81a961ba4a47666fce3": {
       "count": 1,
-      "first": "docker/kali/tests/test_engagement_status.py:11"
+      "first": "docker/kali/kali_mcp_server.py:1172"
     },
     "7006ab21161c62f81bbd034cc8b6a4154fb5d3ea1bd707edaa44cd881c256066": {
       "count": 1,
-      "first": "docker/kali/kali_mcp_server.py:1049"
+      "first": "docker/kali/kali_mcp_server.py:1162"
+    },
+    "8215de1cd2e25e50e565f57a40b7eb9d1ac7f746ab2c13410ceb714a72b12f5e": {
+      "count": 1,
+      "first": "docker/kali/kali_mcp_server.py:1127"
+    },
+    "9551d5d5d0835dee61718e5d870b84b87ae008853b64e7119ed4bf5c6e2ca62b": {
+      "count": 1,
+      "first": "docker/kali/tests/test_engagement_status.py:11"
     },
     "9dc44a0447590a96004089beb98fd6aa1d69e14a3b97ddfe49299c6c89404dd6": {
       "count": 1,
-      "first": "docker/kali/tests/test_engagement_status.py:69"
-    },
-    "af0bd453db6f78c4e2c5036b6ffadf898ede9cb0aaef9ffce3138340ea2073d2": {
-      "count": 1,
-      "first": "docker/kali/kali_mcp_server.py:1018"
+      "first": "docker/kali/tests/test_engagement_status.py:70"
     },
     "af7e69619363af2b7d474d012d565bf39654bc9789a484c59230012dd5761f25": {
       "count": 1,
       "first": "docker/kali/Dockerfile:153"
     },
+    "b626d29e1b99a8fb0dd9edb8b47b65bf8251baf5cad17e925811dd4a1457c6e4": {
+      "count": 1,
+      "first": "docker/kali/kali_mcp_server.py:1174"
+    },
+    "bc20f06647de867472289a4de90c52bb67b3e1c2c194ca8c7c54ffc4b02f0355": {
+      "count": 1,
+      "first": "docker/kali/tests/test_engagement_status.py:156"
+    },
+    "c44a681cf67d02a14d3bbce460af412569045fa577a910001e4dedb5bfd90e75": {
+      "count": 1,
+      "first": "docker/kali/tests/test_engagement_status.py:146"
+    },
+    "c898e454517a78544a84391ffc2f4c8c900172f21a599d941c7b5e6ee1ff06ad": {
+      "count": 1,
+      "first": "docker/kali/kali_mcp_server.py:1138"
+    },
     "dfaa1a2c24074d18618e5bd80c538400313753477bf03ef10a7e88b77777ad84": {
       "count": 1,
-      "first": "docker/kali/tests/test_engagement_status.py:123"
+      "first": "docker/kali/tests/test_engagement_status.py:124"
+    },
+    "e09ab2c43f5e2406c189d3eec6955c734737d044f64bb989f3fba23c14f2b4b3": {
+      "count": 1,
+      "first": "docker/kali/tests/test_engagement_status.py:133"
+    },
+    "f03994699de021384057eec1e0ce401ee5828cdcab13eda972fc2092766bff2e": {
+      "count": 1,
+      "first": "docker/kali/tests/test_engagement_status.py:13"
     },
     "f49c2c8121305c437aceec19d9760e7edac39a0b65d977fbebaf0f7c362630d6": {
       "count": 1,
       "first": "docker/kali/kali_mcp_server.py:202"
+    },
+    "f56060b97dcebbf6708c7c71108e2226ffc2e66deec4b6f640ac729f132a2310": {
+      "count": 1,
+      "first": "docker/kali/kali_mcp_server.py:1021"
     }
   },
   "normalization": "NFC",
