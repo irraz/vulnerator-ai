@@ -34,6 +34,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 CONFIG = ROOT / "agent-ooda" / "profile" / "config.yaml"
+WEB_CONFIG = ROOT / "agent-ooda" / "profile" / "config.web.yaml"
 COMPOSE = ROOT / "docker-compose.yml"
 KALI_SERVER = ROOT / "docker" / "kali" / "kali_mcp_server.py"
 VULN_SERVER = ROOT / "docker" / "mcp" / "vulnerator_mcp_server.py"
@@ -73,8 +74,12 @@ SUITES: list[tuple[str, list[str]]] = [
     ("scripts/tests", ["pytest", "pyyaml"]),
 ]
 
-EXPECTED_MCP_SERVERS = ["kali", "playwright"]
-EXPECTED_TOOLSETS = ["kali", "playwright", "todo", "kanban"]
+# LITE refactor: config.yaml is the CORE variant (kali MCP only); the WEB variant
+# (kali + playwright) lives in config.web.yaml and is checked below.
+EXPECTED_MCP_SERVERS = ["kali"]
+EXPECTED_WEB_MCP_SERVERS = ["kali", "playwright"]
+EXPECTED_TOOLSETS = ["kali", "todo", "kanban", "skills"]
+EXPECTED_WEB_TOOLSETS = ["kali", "playwright", "todo", "kanban", "skills"]
 
 # The 14 numbered sections of the map: the gate requires them to exist, exactly once
 # and in order (renaming a section cannot go unnoticed).
@@ -99,7 +104,15 @@ EXPECTED_VOLUMES = [
     "caido-data",
     "vulnerator-web-data",
 ]
-EXPECTED_WEB_PROFILE = ["vulnerator-web", "browser-view", "caido-director"]
+EXPECTED_WEB_PROFILE = [
+    "vulnerator-web",
+    "browser-view",
+    "caido-director",
+    "caido",
+    "caido-init",
+    "playwright-mcp",
+]
+EXPECTED_CLIENTS_PROFILE = ["vulnerator-mcp"]
 
 
 class Report:
@@ -307,12 +320,64 @@ def ast_tool_decorations(rep: "Report | None", section: str, path: Path) -> list
             continue
         for dec in node.decorator_list:
             name = None
-            if isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute):
-                name = dec.func.attr
+            if isinstance(dec, ast.Call):
+                if isinstance(dec.func, ast.Attribute):
+                    name = dec.func.attr
+                elif isinstance(dec.func, ast.Name):
+                    name = dec.func.id
             elif isinstance(dec, ast.Attribute):
                 name = dec.attr
-            if name == "tool":
+            elif isinstance(dec, ast.Name):
+                name = dec.id
+            # LITE refactor: `@mcp.tool(...)` (core, always registered) AND
+            # `@_optional_tool(...)` (tier-gated registration) are BOTH tool
+            # registrations; the tier split is checked in check_tools.
+            if name in ("tool", "_optional_tool"):
                 found.append((node.name, node.lineno))
+                break
+    return found
+
+
+def ast_optional_tool_names(rep: "Report | None", section: str, path: Path) -> set[str]:
+    """Names of the functions registered through @_optional_tool(...) (LITE tiers).
+
+    AST only (the file is NOT imported). These are the tier-gated tools: they are
+    registered ONLY when their tier is enabled by environment (KALI_CLOUD_TOOLS /
+    AWS credentials, KALI_CAIDO_TOOLS, DNSDUMPSTER_API_KEY). An unreadable file or
+    a syntax error is reported as a failure instead of raising.
+    """
+    try:
+        src = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        if rep is not None:
+            rep.bad(section, f"cannot read {path.name}: {exc.__class__.__name__}")
+        return set()
+    try:
+        tree = ast.parse(src, filename=str(path))
+    except SyntaxError as exc:
+        if rep is not None:
+            rep.bad(
+                section,
+                f"{path.name}: invalid Python syntax at line {exc.lineno}: {exc.msg}",
+            )
+        return set()
+    found: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        for dec in node.decorator_list:
+            name = None
+            if isinstance(dec, ast.Call):
+                if isinstance(dec.func, ast.Attribute):
+                    name = dec.func.attr
+                elif isinstance(dec.func, ast.Name):
+                    name = dec.func.id
+            elif isinstance(dec, ast.Attribute):
+                name = dec.attr
+            elif isinstance(dec, ast.Name):
+                name = dec.id
+            if name == "_optional_tool":
+                found.add(node.name)
                 break
     return found
 
@@ -442,14 +507,74 @@ def check_contracts(rep: Report) -> None:
                         "config.yaml kali.tools.include present (it must be absent)",
                     )
 
-        pw_cfg = field_mapping(rep, section, "config.yaml", servers, "playwright")
-        if pw_cfg is not None:
-            if pw_cfg.get("url") == "http://playwright-mcp:8931/mcp":
-                rep.ok(
-                    section, "config.yaml playwright.url = http://playwright-mcp:8931/mcp"
+        # LITE refactor: the CORE config.yaml must NOT register the browser MCP;
+        # the WEB variant (config.web.yaml) is checked right below.
+        if "playwright" not in servers:
+            rep.ok(section, "config.yaml (core) has no 'playwright' MCP (LITE core)")
+        else:
+            rep.bad(
+                section,
+                "config.yaml (core) registers 'playwright' (it belongs to config.web.yaml)",
+            )
+
+    # --- config.web.yaml: the WEB variant (kali + playwright) -----------------
+    if not WEB_CONFIG.exists():
+        rep.bad(section, f"missing {WEB_CONFIG.relative_to(ROOT)} (WEB profile config)")
+    else:
+        wcfg = load_yaml_file(rep, section, WEB_CONFIG)
+        if wcfg is not None:
+            wservers = require_mapping(
+                rep, section, "config.web.yaml", "mcp_servers", wcfg.get("mcp_servers")
+            )
+            if wservers is not None:
+                wnames = list(wservers.keys())
+                if wnames == EXPECTED_WEB_MCP_SERVERS:
+                    rep.ok(section, f"config.web.yaml mcp_servers = {wnames}")
+                else:
+                    rep.bad(
+                        section,
+                        f"config.web.yaml mcp_servers = {wnames} "
+                        f"(expected {EXPECTED_WEB_MCP_SERVERS})",
+                    )
+                pw_cfg = field_mapping(
+                    rep, section, "config.web.yaml", wservers, "playwright"
                 )
-            else:
-                rep.bad(section, f"config.yaml playwright.url = {pw_cfg.get('url')!r}")
+                if pw_cfg is not None and pw_cfg.get("url") == "http://playwright-mcp:8931/mcp":
+                    rep.ok(
+                        section,
+                        "config.web.yaml playwright.url = http://playwright-mcp:8931/mcp",
+                    )
+                else:
+                    rep.bad(
+                        section,
+                        f"config.web.yaml playwright.url = {(pw_cfg or {}).get('url')!r}",
+                    )
+            wtoolsets = require_sequence(
+                rep, section, "config.web.yaml", "toolsets", wcfg.get("toolsets")
+            )
+            if wtoolsets is not None:
+                if wtoolsets == EXPECTED_WEB_TOOLSETS:
+                    rep.ok(section, f"config.web.yaml toolsets = {EXPECTED_WEB_TOOLSETS}")
+                else:
+                    rep.bad(section, f"config.web.yaml toolsets = {wtoolsets!r}")
+            # The ONLY intended difference between the two variants is the
+            # playwright block + toolset entry: anything else is silent drift.
+            if cfg is not None:
+                import copy as _copy
+
+                c = _copy.deepcopy(wcfg)
+                c.get("mcp_servers", {}).pop("playwright", None)
+                c["toolsets"] = [t for t in c.get("toolsets", []) if t != "playwright"]
+                if c == cfg:
+                    rep.ok(
+                        section,
+                        "config.web.yaml minus playwright == config.yaml (no drift)",
+                    )
+                else:
+                    rep.bad(
+                        section,
+                        "config.web.yaml and config.yaml drifted beyond the playwright block",
+                    )
 
     toolsets = require_sequence(
         rep, section, "config.yaml", "toolsets", cfg.get("toolsets")
@@ -542,6 +667,37 @@ def check_contracts(rep: Report) -> None:
         else:
             rep.bad(section, f"compose profile 'web' = {web_profile}")
 
+        # LITE refactor: the `clients` profile carries the vulnerator-mcp front door.
+        clients_profile: list[str] = []
+        for name, svc_value in services.items():
+            if not isinstance(name, str):
+                continue
+            svc = require_mapping(
+                rep, section, "docker-compose.yml", f"services.{name}", svc_value
+            )
+            if svc is None:
+                continue
+            raw_profiles = svc.get("profiles")
+            if raw_profiles is None:
+                continue
+            profiles = require_sequence(
+                rep,
+                section,
+                "docker-compose.yml",
+                f"services.{name}.profiles",
+                raw_profiles,
+            )
+            if profiles is not None and "clients" in profiles:
+                clients_profile.append(name)
+        clients_profile.sort()
+        if clients_profile == sorted(EXPECTED_CLIENTS_PROFILE):
+            rep.ok(
+                section,
+                f"compose profile 'clients' = {sorted(EXPECTED_CLIENTS_PROFILE)}",
+            )
+        else:
+            rep.bad(section, f"compose profile 'clients' = {clients_profile}")
+
     ooda = field_mapping(rep, section, "docker-compose.yml", services, "ooda-agent")
     if ooda is not None:
         depends = require_mapping(
@@ -555,22 +711,30 @@ def check_contracts(rep: Report) -> None:
             kali_dep = field_mapping(
                 rep, section, "docker-compose.yml", depends, "kali"
             )
-            pw_dep = field_mapping(
-                rep, section, "docker-compose.yml", depends, "playwright-mcp"
-            )
             if (
                 kali_dep is not None
-                and pw_dep is not None
                 and kali_dep.get("condition") == "service_healthy"
-                and pw_dep.get("condition") == "service_healthy"
             ):
                 rep.ok(
                     section,
-                    "compose ooda-agent depends_on kali+playwright-mcp "
-                    "(service_healthy)",
+                    "compose ooda-agent depends_on kali (service_healthy) — LITE core",
                 )
-            elif kali_dep is not None and pw_dep is not None:
+            elif kali_dep is not None:
                 rep.bad(section, f"compose ooda-agent depends_on = {depends!r}")
+            # LITE refactor: the playwright-mcp dependency is added by
+            # docker-compose.web.yml (the `web` overlay), NOT by the base file.
+            if "playwright-mcp" in depends:
+                rep.bad(
+                    section,
+                    "compose base ooda-agent depends_on playwright-mcp "
+                    "(it belongs to docker-compose.web.yml)",
+                )
+            else:
+                rep.ok(
+                    section,
+                    "compose base ooda-agent has no playwright-mcp dependency "
+                    "(the web overlay adds it)",
+                )
 
         raw_ports = ooda.get("ports")
         if raw_ports is None:
@@ -649,15 +813,27 @@ def check_tools(rep: Report) -> None:
             )
         return
 
-    if len(kali_tools) == 21:
+    # LITE refactor tiers: 21 tools total = 10 CORE (always registered via
+    # @mcp.tool) + 11 tier-gated OPTIONAL (registered via @_optional_tool only
+    # when their tier is enabled: 4 cloud + 6 caido + dns_recon).
+    optional_names = ast_optional_tool_names(rep, section, KALI_SERVER)
+    core_names = {n for n, _ in kali_tools} - optional_names
+    if (
+        len(kali_tools) == 21
+        and len(optional_names) == 11
+        and len(core_names) == 10
+    ):
         rep.ok(
             section,
-            f"kali_mcp_server.py: 21 @mcp.tool by AST (lines {[l for _, l in kali_tools]})",
+            f"kali_mcp_server.py: 21 tools by AST = 10 core + 11 tier-gated "
+            f"optional (lines {[l for _, l in kali_tools]})",
         )
     else:
         rep.bad(
             section,
-            f"kali_mcp_server.py: {len(kali_tools)} @mcp.tool by AST (expected 21)",
+            f"kali_mcp_server.py: {len(kali_tools)} tools by AST "
+            f"(expected 21 = 10 core + 11 optional; got "
+            f"{len(core_names)} core + {len(optional_names)} optional)",
         )
 
     # 20 *_TOOL_NAME constants: they cover all the tools except `server_info`, which

@@ -1,12 +1,8 @@
-# Manifiesto de dependencias de la imagen Kali. Este archivo es la fuente de verdad
-# de lo que se instala con pip en la imagen docker/kali/Dockerfile.
+# Manifiesto de dependencias del VENV DEL SERVIDOR — CORE tier (LITE refactor).
+# Este archivo es la fuente de verdad de lo que se instala con pip SIEMPRE en la
+# imagen docker/kali/Dockerfile (FULL_TOOLS=0, el default LITE): lo mínimo para
+# que kali-mcp sirva sus tools core.
 #
-# Prowler: deterministic runtime for AWS posture collection (read-only).
-#   Paquete Python puro -> compatible arm64 y amd64. Requiere Python >=3.10,<3.14
-#   (por eso la imagen usa un venv de Python 3.13; ver Dockerfile).
-#   Version pinned for deterministic runtime reproducibility.
-prowler==5.44.0
-
 # SDK oficial de MCP (modelcontextprotocol/python-sdk). Lo usa el SERVIDOR
 #   kali-mcp (docker/kali/kali_mcp_server.py: FastMCP + transporte streamable-HTTP)
 #   que corre dentro del contenedor.
@@ -19,27 +15,9 @@ mcp>=1.28,<2
 # anyio: dependency of the mcp SDK's async transport (streamable-HTTP).
 anyio>=4.15.1
 
-# BloodHound.py — ingestor de Active Directory (dirkjanm/fox-it, basado en Impacket).
-#   Se instala por PIP (Python 3 puro, sin postinst de dpkg) en lugar del paquete apt
-#   `bloodhound.py`: ese paquete apt tiene un script postinst que PETA contra el
-#   python3-impacket actual de kali-rolling (referencia impacket/dcerpc/v5/dhcpm.py,
-#   eliminado upstream) y aborta el build entero de la imagen.
-#
-#   OJO con el nombre: el paquete correcto en PyPI es `bloodhound` (instala el ejecutable
-#   `bloodhound-python`). Do NOT use the install name `bloodhound-python`: it was
-#   DESREGISTRADO en PyPI, lo que lo convierte en un vector de dependency-confusion
-#   (whoever registers that name runs code on whoever installs it).
-#
-#   arm64/amd64 compatible (pure Python). Version pinned for reproducibility.
-bloodhound==1.9.0
-
-# ScoutSuite and Cloudsplaining (additional LIVE collection sources) do NOT go here: they are
-# instalan AISLADAS con pipx (venv propio por herramienta) en el Dockerfile.
-#
-# Reason (verified root cause): kali-mcp invokes these tools as SUBPROCESSES (argv), NOT
-# importing them as libraries; putting them in the SAME venv as Prowler breaks resolution of
-# dependencias — p. ej. prowler fija `python-dateutil==2.9.0.post0` y ScoutSuite exige
-# `python-dateutil<2.8.1`, an irreconcilable conflict that would break the whole build. Isolating
-# each tool (the right pattern for independent executables) removes the coupling.
-# La disciplina fail-closed se mantiene: si una tool no instala/arranca, server_info la
-# reporta ausente y su collection falla claro. Ver docker/kali/Dockerfile.
+# Las dependencias PESADAS y opcionales viven en requirements-full.txt
+# (FULL tier, FULL_TOOLS=1): prowler (colección cloud read-only) y bloodhound
+# (ingestor de Active Directory). Sin ese tier, `server_info` las reporta
+# ausentes y las tools cloud/AD fallan claro (no se finge disponibilidad).
+# La disciplina fail-closed se mantiene: si una tool no instala/arranca,
+# server_info la reporta ausente y su collection falla claro. Ver Dockerfile.

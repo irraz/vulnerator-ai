@@ -51,6 +51,10 @@ def server(monkeypatch):
         ("mcp.server.fastmcp", fastmcp),
     ):
         monkeypatch.setitem(sys.modules, name, mod)
+    # LITE refactor: the caido_* tools are TIER-GATED (@_optional_tool); they are
+    # registered only when the tier is enabled. These tests exercise the caido tools,
+    # so enable the tier before importing the server.
+    monkeypatch.setenv("KALI_CAIDO_TOOLS", "1")
     spec = importlib.util.spec_from_file_location(
         "_kali_mcp_server_under_test", _PARENT / "kali_mcp_server.py"
     )

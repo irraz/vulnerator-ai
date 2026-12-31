@@ -1,15 +1,37 @@
 # docker-compose.web.yml — "web" overlay (operator console + LIVE screens).
 #
-# Use it together with the `web` profile. This is the WEB way of running the stack: the console,
-# the visible browser and the Caido mirror, AND the agent browsing in the VISIBLE browser you can
-# watch live (not a headless one):
+# LITE REFACTOR: this overlay turns the stack into WEB MODE. Use it together with
+# the `web` profile:
 #
 #   docker compose -f docker-compose.yml -f docker-compose.web.yml --profile web up -d
 #
-# WITHOUT this overlay (plain `docker compose up -d`) the stack is the minimal agent/API path:
-# playwright-mcp stays HEADLESS and self-contained, and no console/screens run. See the
-# playwright-mcp comment in docker-compose.yml.
+# It does three things on top of the LITE core (kali + ooda-agent):
+#   1. ooda-agent: VULNERATOR_WEB_MCP=1 -> the startup copies config.web.yaml, so
+#      Hermes registers BOTH MCPs (kali + playwright browser).
+#   2. kali: KALI_CAIDO_TOOLS=1 -> the caido_* tools register on the MCP surface.
+#   3. playwright-mcp: drives the VISIBLE Chromium of `browser-view` over CDP so the
+#      agent's navigation is shown live in the console's "Screens" tab (and adds the
+#      service_healthy dependency).
+#
+# WITHOUT this overlay (plain `docker compose up -d`) the stack is the LITE core:
+# ONLY kali + ooda-agent, the agent sees ONLY the kali MCP, and no browser/caido/GUI
+# containers run. See docker-compose.yml's header for the full tier map.
 services:
+  ooda-agent:
+    environment:
+      # LITE: web mode -> the agent startup uses config.web.yaml (kali + playwright).
+      VULNERATOR_WEB_MCP: "1"
+    depends_on:
+      # The browser MCP must be healthy before the agent that registers it starts
+      # (the LITE core only depends on kali; see docker-compose.yml).
+      playwright-mcp:
+        condition: service_healthy
+
+  kali:
+    environment:
+      # LITE: web mode -> register the caido_* tools on the kali-mcp surface.
+      KALI_CAIDO_TOOLS: "1"
+
   playwright-mcp:
     # Override the DEFAULT headless browser: drive the visible Chromium of `browser-view` over CDP
     # so the agent's navigation is shown live in the console's "Screens" tab. `command` is

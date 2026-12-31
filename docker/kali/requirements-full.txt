@@ -1,0 +1,32 @@
+# Manifiesto de dependencias del VENV DEL SERVIDOR — FULL tier (LITE refactor).
+# Se instala SOLO cuando FULL_TOOLS=1 (compose build arg KALI_FULL_TOOLS=1 /
+# ./install.sh --full-tools). Son las tools pesadas y opcionales:
+#
+# Prowler: deterministic runtime for AWS posture collection (read-only).
+#   Paquete Python puro -> compatible arm64 y amd64. Requiere Python >=3.10,<3.14
+#   (por eso la imagen usa un venv de Python 3.13; ver Dockerfile).
+#   Version pinned for deterministic runtime reproducibility.
+prowler==5.44.0
+
+# BloodHound.py — ingestor de Active Directory (dirkjanm/fox-it, basado en Impacket).
+#   Se instala por PIP (Python 3 puro, sin postinst de dpkg) en lugar del paquete apt
+#   `bloodhound.py`: ese paquete apt tiene un script postinst que PETA contra el
+#   python3-impacket actual de kali-rolling (referencia impacket/dcerpc/v5/dhcpm.py,
+#   eliminado upstream) y aborta el build entero de la imagen.
+#
+#   OJO con el nombre: el paquete correcto en PyPI es `bloodhound` (instala el ejecutable
+#   `bloodhound-python`). Do NOT use the install name `bloodhound-python`: it was
+#   DESREGISTRADO en PyPI, lo que lo convierte en un vector de dependency-confusion
+#   (quien lo registre ejecuta código en quien lo instale).
+#
+#   arm64/amd64 compatible (pure Python). Version pinned for reproducibility.
+bloodhound==1.9.0
+
+# ScoutSuite and Cloudsplaining (additional LIVE collection sources) do NOT go here: they are
+# instalan AISLADAS con pipx (venv propio por herramienta) en el Dockerfile (FULL tier).
+#
+# Reason (verified root cause): kali-mcp invokes these tools as SUBPROCESSES (argv), NOT
+# importing them as libraries; putting them in the SAME venv as Prowler breaks resolution of
+# dependencias — p. ej. prowler fija `python-dateutil==2.9.0.post0` y ScoutSuite exige
+# `python-dateutil<2.8.1`, an irreconcilable conflict that would break the whole build. Isolating
+# each tool (the right pattern for independent executables) removes the coupling.

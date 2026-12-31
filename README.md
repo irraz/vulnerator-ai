@@ -97,6 +97,29 @@ The agent, two tool MCP servers, the Caido web-security toolkit, the MCP front d
 and two live-screen containers (a visible browser and a Caido director), with the agent driving end
 to end. To bring everything up from scratch, follow **[`docs/RUNBOOK.md`](docs/RUNBOOK.md)**.
 
+## Tiers: LITE core + opt-in extras
+
+The **default** stack is the **LITE core**: only **2 containers** — `kali` (the Kali MCP) and
+`ooda-agent` (Hermes) — with a small image (core pentest CLIs only) and a fast `docker compose up`.
+Hermes talks **directly** to the kali-mcp server; that is the whole engine. Everything else is
+**opt-in**:
+
+| Tier | What you get | How |
+| --- | --- | --- |
+| **LITE core** (default) | kali-mcp + Hermes | `docker compose up -d` |
+| **web** | browser MCP (playwright), Caido + director, operator console (vulnerator-web), visible browser screens | `./install.sh --with-web` or `docker compose -f docker-compose.yml -f docker-compose.web.yml --profile web up -d` |
+| **clients** | vulnerator-mcp front door (MCP tools for external clients) | `./install.sh --with-clients` or `docker compose --profile clients up -d` |
+| **full tools** | heavy pentest CLIs baked into the kali image (ffuf, sqlmap, gobuster, impacket, wpscan, webanalyze, bloodhound, prowler, scoutsuite, cloudsplaining, pacu) | `./install.sh --full-tools` or `KALI_FULL_TOOLS=1` in `.env` |
+| **Juice Shop** | OWASP Juice Shop practice target | `./install.sh --with-juice-shop` |
+
+The same tiering applies to the **tool surface** of kali-mcp: the 10 core tools
+(`kali_run`, `kali_exec`, `cancel_scan`, `get_scan_status`, `read_tool_logs`,
+`read_scan_findings`, `record_finding`, `read_findings`, `webtech_scan`, `server_info`) are always
+registered; the cloud tools (`start_collection`, `prowler_scan`, `iam_enum`, `iam_simulate`)
+register when AWS credentials exist or `KALI_CLOUD_TOOLS=1`; the `caido_*` tools register with
+`KALI_CAIDO_TOOLS=1` (the `web` overlay sets it); `dns_recon` registers when `DNSDUMPSTER_API_KEY`
+exists. Absent tools are never faked: `server_info` reports them as absent.
+
 ## Architecture
 
 ![Vulnerator AI system architecture: an MCP client (Claude Code / Kiro / BugTraceAI) drives a pentest THROUGH the vulnerator-mcp front door (MCP, :8700 internal), which forwards to Hermes' :8642 runs API over HTTP Bearer; an external assistant can still trigger/observe Hermes directly over :8642. Hermes is the OODA brain, reasoning with mistralai/mistral-large on OpenRouter and driving the kali-mcp (:8900) and playwright-mcp (:8931) servers over MCP; kali runs the pentest tools against the authorized target and also drives the Caido web-security toolkit (caido:8080, internal network only) for proxy, Replay, HTTPQL history, Automate fuzzing and interception. ATT&CK is the Orient language of the loop.](docs/architecture.svg)
@@ -104,7 +127,7 @@ to end. To bring everything up from scratch, follow **[`docs/RUNBOOK.md`](docs/R
 - **kali** — deterministic runtime for pentest and collection tools (nmap, whatweb, nuclei, ffuf,
   sqlmap, Prowler, ...) over a `kali-mcp` server (`:8900`).
 - **playwright-mcp** — real browser (headless Chromium) over MCP (`:8931`), the web surface used by
-  the `web-pentest` skill.
+  the `web-pentest` skill. **Opt-in (`web` profile)**.
 - **caido** — the [Caido](https://caido.io) web-security toolkit (proxy + Replay + HTTPQL history +
   Automate fuzzing + interception), reached by `kali-mcp` over its GraphQL API on the internal
   network (`http://caido:8080`, **not** published to the host). It powers the `caido_*` tools and
@@ -113,8 +136,8 @@ to end. To bring everything up from scratch, follow **[`docs/RUNBOOK.md`](docs/R
 - **ooda-agent** — Hermes (`nousresearch/hermes-agent`) as the OODA loop driver and client of both
   MCPs. Keeps its OpenAI-compatible API server alive on `:8642`.
 - **vulnerator-mcp** — thin MCP **front door** over Hermes' `:8642` runs API so MCP clients
-  (Claude Code / Kiro, BugTraceAI, ...) can trigger/observe/steer/stop a run. **Up by default**;
-  it exposes **only** the runs lifecycle, never raw `kali_run` or `/v1/chat/completions`.
+  (Claude Code / Kiro, BugTraceAI, ...) can trigger/observe/steer/stop a run. **Opt-in (`clients`
+  profile)**; it exposes **only** the runs lifecycle, never raw `kali_run` or `/v1/chat/completions`.
 - **vulnerator-web** — Vulnerator's own **web GUI** at **http://localhost:9100**: live OODA
   terminal, Copilot (running tools, browser actions, Caido traffic), Langfuse-style traces of every
   tool call, and PoCs with the OODA path that led to them and a recorded terminal replay
@@ -133,7 +156,8 @@ No `api` service: the agent talks directly to the MCPs; the GUI only observes. S
 
 The installer is the fast path: the **only** thing you provide is your OpenRouter API key. It
 checks prerequisites (`docker`, `docker compose` v2, `openssl`), auto-generates the two secret
-tokens, writes the `.env` from the template, and brings the default stack up.
+tokens, writes the `.env` from the template, and brings up the **LITE core** (2 containers:
+kali-mcp + Hermes).
 
 ```sh
 ./install.sh
@@ -159,8 +183,10 @@ Then open the interactive TUI:
 docker compose exec -it ooda-agent hermes chat
 ```
 
-Useful flags: `--with-juice-shop` (also start the OWASP Juice Shop practice lab), `--no-up`
-(just write the `.env`), `--force` (overwrite an existing `.env`).
+Useful flags: `--with-web` (browser MCP + Caido + console), `--with-clients` (vulnerator-mcp front
+door), `--with-juice-shop` (also start the OWASP Juice Shop practice lab), `--full-tools` (heavy
+pentest CLIs in the image), `--no-up` (just write the `.env`), `--force` (overwrite an existing
+`.env`).
 
 ### Let an AI assistant set it up for you
 
@@ -176,8 +202,9 @@ You are setting up the "vulnerator-ai" repo for me. Do the following, in order:
    and pass it through (or run it non-interactively as
    `OPENROUTER_API_KEY=<the key> ./install.sh`). The installer auto-generates the two
    secret tokens (HERMES_API_SERVER_KEY, VULNERATOR_MCP_INBOUND_TOKEN), writes the .env,
-   and brings the default 4-container stack up (no Juice Shop lab). Do NOT invent or ask
-   me for the two tokens — the installer makes them.
+   and brings up the LITE core 2-container stack (kali-mcp + Hermes; no browser, no
+   Caido, no console). Do NOT invent or ask me for the two tokens — the installer
+   makes them.
 
 2. Wait until the stack is healthy, then verify with:  docker compose ps
 

@@ -4,9 +4,14 @@
 # What it is: an OODA pentest loop driven by Hermes (nousresearch/hermes-agent)
 # that runs tools DIRECTLY via MCP servers (no intermediate core/API/UI):
 #   - kali          : deterministic pentest tool runtime (kali-mcp on :8900).
-#   - playwright-mcp : real browser (headless Chromium) over MCP (:8931) for the web part.
-#   - ooda-agent    : Hermes as the BRAIN driving the OODA loop, client of both MCPs
-#                     (kali:8900, playwright-mcp:8931). OODA driver, no intermediaries.
+#   - ooda-agent    : Hermes as the BRAIN driving the OODA loop, client of the kali MCP.
+#
+# LITE REFACTOR — TIERS: the DEFAULT stack is ONLY `kali` + `ooda-agent` (2
+# containers, fast install). Everything else is OPT-IN via compose profiles:
+#   - `web`      : playwright-mcp (browser MCP), caido + caido-init, vulnerator-web
+#                  (GUI), browser-view, caido-director — use docker-compose.web.yml.
+#   - `clients`  : vulnerator-mcp (MCP front door for external clients).
+#   - labs       : docker-compose.target.yml (Juice Shop practice target).
 #
 # Startup:
 #   cp .env.example .env   # and fill in OPENROUTER_API_KEY and HERMES_API_SERVER_KEY
@@ -26,6 +31,13 @@ services:
     build:
       context: .
       dockerfile: docker/kali/Dockerfile
+      args:
+        # LITE refactor: FULL_TOOLS=0 (default) bakes ONLY the core pentest CLIs
+        # (nmap, whatweb, nuclei) for a fast, small image. FULL_TOOLS=1 adds the
+        # heavy optional tools (ffuf, sqlmap, gobuster, impacket, wpscan,
+        # webanalyze, bloodhound, prowler, scoutsuite, cloudsplaining, pacu).
+        # Set KALI_FULL_TOOLS=1 in .env (or ./install.sh --full-tools) to opt in.
+        FULL_TOOLS: "${KALI_FULL_TOOLS:-0}"
       platforms:
         - linux/arm64
         - linux/amd64
@@ -90,6 +102,14 @@ services:
       CAIDO_TIMEOUT: "${CAIDO_TIMEOUT:-}"
       CAIDO_MAX_RESPONSE_BYTES: "${CAIDO_MAX_RESPONSE_BYTES:-}"
       CAIDO_PROJECT: "${CAIDO_PROJECT:-}"
+      # --- LITE tool tiers (opt-in gates for the OPTIONAL kali-mcp tool tiers) ---
+      # KALI_CAIDO_TOOLS=1 registers the caido_* tools on the MCP surface (the
+      # `web` overlay sets it automatically). The cloud tools (prowler/iam_*)
+      # register when AWS credentials exist OR KALI_CLOUD_TOOLS=1; dns_recon
+      # registers when DNSDUMPSTER_API_KEY exists. Without any of them the
+      # server exposes ONLY the core tools (kali_run/kali_exec/...).
+      KALI_CAIDO_TOOLS: "${KALI_CAIDO_TOOLS:-}"
+      KALI_CLOUD_TOOLS: "${KALI_CLOUD_TOOLS:-}"
     # Scope-guard mount (OPT-IN): to turn the guard ON, create a `scope.json` at the repo
     # root (copy scope.example.json), set `enabled: true`, and UNCOMMENT the mount line
     # below (under this same volumes: block), then recreate the kali service. Keep it
@@ -138,7 +158,14 @@ services:
         DEF=/opt/data
         # (a) copy the declarative template (config/SOUL/skills/skins) to the default profile home.
         mkdir -p "$$DEF/skills" "$$DEF/skins"
-        cp /opt/profile-src/profile/config.yaml "$$DEF/config.yaml"
+        # LITE refactor: pick the profile VARIANT. VULNERATOR_WEB_MCP=1 (set by
+        # docker-compose.web.yml / the `web` profile) uses config.web.yaml (Kali +
+        # playwright MCPs); the LITE core (default) uses config.yaml (Kali MCP only).
+        if [ "$$VULNERATOR_WEB_MCP" = "1" ]; then
+          cp /opt/profile-src/profile/config.web.yaml "$$DEF/config.yaml"
+        else
+          cp /opt/profile-src/profile/config.yaml "$$DEF/config.yaml"
+        fi
         cp /opt/profile-src/profile/SOUL.md "$$DEF/SOUL.md"
         cp -r /opt/profile-src/skills/. "$$DEF/skills/" 2>/dev/null || true
         # (a2) PLUGIN SKILLS (SHIELDED). Copy each live plugin's skill/ (bind-mounted at
@@ -239,6 +266,10 @@ services:
       OLLAMA_BASE_URL: "${OLLAMA_BASE_URL:-}"
       # OLLAMA_MODEL: the Ollama model name used when OLLAMA_BASE_URL is set (e.g. qwen2.5-coder:32b).
       OLLAMA_MODEL: "${OLLAMA_MODEL:-}"
+      # LITE refactor: select the Hermes profile variant at startup. "1" (set by
+      # docker-compose.web.yml / the `web` profile) uses config.web.yaml (Kali +
+      # playwright MCPs); empty (LITE core, default) uses config.yaml (Kali only).
+      VULNERATOR_WEB_MCP: "${VULNERATOR_WEB_MCP:-}"
     volumes:
       # NAMED VOLUME REQUIRED (never a bind-mount): Hermes' state.db SQLite in WAL mode
       # GETS CORRUPTED on bind-mounts that cross the macOS VM (virtiofs).
@@ -275,11 +306,10 @@ services:
       # commands as the account running the no-guardrails agent — keep this on a controlled host.
       - "${HERMES_WEBAPP_HOST_PORT:-9120}:9120"
     depends_on:
-      # Wait until kali is healthy (MCP listening) before starting.
+      # Wait until kali is healthy (MCP listening) before starting. The `web` profile's
+      # playwright-mcp dependency is added by docker-compose.web.yml (LITE core: kali
+      # is the ONLY required dependency).
       kali:
-        condition: service_healthy
-      # Wait until the browser MCP is healthy before starting.
-      playwright-mcp:
         condition: service_healthy
     # host.docker.internal mapping so a host-run Ollama (OLLAMA_BASE_URL=http://host.docker.internal:11434/v1)
     # is reachable on LINUX too (Docker Desktop on macOS/Windows resolves it automatically; the explicit
@@ -297,6 +327,12 @@ services:
     # the `mcp_playwright_*` tools WITHOUT re-enabling any native toolset: it follows the
     # "everything goes through MCP" principle. The web part is NOT limited to kali_run: nmap/whatweb/nuclei/
     # ffuf/sqlmap go through the Kali (kali_run) and navigation/DOM/XSS go through this MCP.
+    #
+    # LITE refactor: OPT-IN via the `web` profile (docker compose --profile web up -d,
+    # together with docker-compose.web.yml). The LITE core stack (default) is kali +
+    # ooda-agent ONLY; the browser arrives with the web profile and the agent picks up
+    # config.web.yaml (VULNERATOR_WEB_MCP=1) at startup.
+    profiles: ["web"]
     image: mcr.microsoft.com/playwright/mcp
     # HTTP (streamable-http) on :8931, MCP endpoint at /mcp. DEFAULT: self-contained HEADLESS
     # Chromium (--headless/--no-sandbox/--isolated), internal network only — the agent/API path
@@ -334,12 +370,13 @@ services:
     restart: unless-stopped
 
   vulnerator-mcp:
-    # 4th container (DEFAULT): a thin MCP front door over Hermes' :8642 runs API so external
-    # MCP clients (Claude Code / Kiro / BugTraceAI) can trigger/observe/steer/stop a pentest
-    # as MCP tools. It is UP BY DEFAULT because the product's intended UX is driving the engine
-    # from an MCP client. It wraps, does NOT replace, the HTTP API: it exposes ONLY the runs
-    # lifecycle (no raw kali_run, no /v1/chat/completions) so the client stays a trigger/observer,
-    # never the brain.
+    # OPT-IN via the `clients` profile (LITE refactor): a thin MCP front door over Hermes'
+    # :8642 runs API so external MCP clients (Claude Code / Kiro / BugTraceAI) can
+    # trigger/observe/steer/stop a pentest as MCP tools. Bring it up with
+    # `docker compose --profile clients up -d` (or ./install.sh --with-clients). It wraps,
+    # does NOT replace, the HTTP API: it exposes ONLY the runs lifecycle (no raw kali_run,
+    # no /v1/chat/completions) so the client stays a trigger/observer, never the brain.
+    profiles: ["clients"]
     #
     # SECURITY: this service is FAIL-CLOSED on VULNERATOR_MCP_INBOUND_TOKEN — it will NOT start
     # without it (both at the compose `:?` level below and inside the server). That token gates
@@ -576,6 +613,8 @@ services:
     # 996, checked with `id`), so without this Caido panics at startup with "Unable to create
     # logging directory: Permission denied" (reproduced live). Uses the Caido image itself
     # (already pulled; no extra image) overriding the user to root just for the chown.
+    # LITE refactor: OPT-IN with the `web` profile (the Caido toolkit belongs to the web tier).
+    profiles: ["web"]
     image: "${CAIDO_IMAGE:-caido/caido:0.59.0}"
     user: "0:0"
     entrypoint: ["chown", "-R", "996:996", "/data"]
@@ -597,6 +636,11 @@ services:
     # VERSION: pinned by default to 0.59.0, the release the caido_request/caido_history queries
     # were verified against (Caido's GraphQL schema changes between releases; the caido_graphql
     # passthrough is version-agnostic). Override with CAIDO_IMAGE in .env to try another tag.
+    #
+    # LITE refactor: OPT-IN with the `web` profile (the Caido toolkit belongs to the web
+    # tier; the caido_* MCP tools register with KALI_CAIDO_TOOLS=1, which the `web`
+    # overlay sets on kali).
+    profiles: ["web"]
     image: "${CAIDO_IMAGE:-caido/caido:0.59.0}"
     # The image's ENTRYPOINT is ["tini","--"] and its default CMD is the full
     # `caido-cli --no-renderer-sandbox --no-open --listen 0.0.0.0:8080`. We restate that CMD

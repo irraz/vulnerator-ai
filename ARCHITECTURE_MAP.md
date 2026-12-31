@@ -337,31 +337,37 @@ gate (`--quick --strict-suites`). The CI gate invokes them in static mode
 Format: `| tool | file:line |`. The line is the `def` line (the `@mcp.tool`
 decorator is on the previous line). Source: AST of each server, without importing them.
 
-### 11.1 kali-mcp (21 tools)
+### 11.1 kali-mcp (21 tools: 10 core + 11 tier-gated optional)
+
+LITE refactor: the 10 CORE tools are always registered (`@mcp.tool`); the 11
+OPTIONAL tools (`start_collection`, `prowler_scan`, `iam_enum`, `iam_simulate`,
+`dns_recon`, `caido_graphql`, `caido_request`, `caido_history`, `caido_automate`,
+`caido_intercept`, `caido_proxy`) register via `@_optional_tool` ONLY when their
+tier is enabled (KALI_CLOUD_TOOLS/AWS creds, KALI_CAIDO_TOOLS, DNSDUMPSTER_API_KEY).
 
 | Tool | File:line |
 | --- | --- |
-| `server_info` | `docker/kali/kali_mcp_server.py:237` |
-| `read_tool_logs` | `docker/kali/kali_mcp_server.py:369` |
-| `read_scan_findings` | `docker/kali/kali_mcp_server.py:389` |
-| `start_collection` | `docker/kali/kali_mcp_server.py:442` |
-| `prowler_scan` | `docker/kali/kali_mcp_server.py:471` |
-| `get_scan_status` | `docker/kali/kali_mcp_server.py:488` |
-| `cancel_scan` | `docker/kali/kali_mcp_server.py:509` |
-| `iam_enum` | `docker/kali/kali_mcp_server.py:530` |
-| `iam_simulate` | `docker/kali/kali_mcp_server.py:571` |
-| `kali_exec` | `docker/kali/kali_mcp_server.py:679` |
-| `kali_run` | `docker/kali/kali_mcp_server.py:757` |
-| `record_finding` | `docker/kali/kali_mcp_server.py:830` |
-| `read_findings` | `docker/kali/kali_mcp_server.py:931` |
-| `dns_recon` | `docker/kali/kali_mcp_server.py:955` |
-| `webtech_scan` | `docker/kali/kali_mcp_server.py:1000` |
-| `caido_graphql` | `docker/kali/kali_mcp_server.py:1048` |
-| `caido_request` | `docker/kali/kali_mcp_server.py:1123` |
-| `caido_history` | `docker/kali/kali_mcp_server.py:1203` |
-| `caido_automate` | `docker/kali/kali_mcp_server.py:1233` |
-| `caido_intercept` | `docker/kali/kali_mcp_server.py:1302` |
-| `caido_proxy` | `docker/kali/kali_mcp_server.py:1416` |
+| `server_info` | `docker/kali/kali_mcp_server.py:283` |
+| `read_tool_logs` | `docker/kali/kali_mcp_server.py:423` |
+| `read_scan_findings` | `docker/kali/kali_mcp_server.py:443` |
+| `start_collection` | `docker/kali/kali_mcp_server.py:496` |
+| `prowler_scan` | `docker/kali/kali_mcp_server.py:525` |
+| `get_scan_status` | `docker/kali/kali_mcp_server.py:542` |
+| `cancel_scan` | `docker/kali/kali_mcp_server.py:563` |
+| `iam_enum` | `docker/kali/kali_mcp_server.py:584` |
+| `iam_simulate` | `docker/kali/kali_mcp_server.py:625` |
+| `kali_exec` | `docker/kali/kali_mcp_server.py:733` |
+| `kali_run` | `docker/kali/kali_mcp_server.py:811` |
+| `record_finding` | `docker/kali/kali_mcp_server.py:884` |
+| `read_findings` | `docker/kali/kali_mcp_server.py:985` |
+| `dns_recon` | `docker/kali/kali_mcp_server.py:1009` |
+| `webtech_scan` | `docker/kali/kali_mcp_server.py:1054` |
+| `caido_graphql` | `docker/kali/kali_mcp_server.py:1102` |
+| `caido_request` | `docker/kali/kali_mcp_server.py:1177` |
+| `caido_history` | `docker/kali/kali_mcp_server.py:1257` |
+| `caido_automate` | `docker/kali/kali_mcp_server.py:1287` |
+| `caido_intercept` | `docker/kali/kali_mcp_server.py:1356` |
+| `caido_proxy` | `docker/kali/kali_mcp_server.py:1470` |
 
 ### 11.2 vulnerator-mcp (6 tools)
 
@@ -374,10 +380,6 @@ decorator is on the previous line). Source: AST of each server, without importin
 | `stop_run` | `docker/mcp/vulnerator_mcp_server.py:373` |
 | `health` | `docker/mcp/vulnerator_mcp_server.py:393` |
 
-The `playwright-mcp` tools do not live in this repo: the external image
-`mcr.microsoft.com/playwright/mcp` exposes them (`docker-compose.yml:298`), registered as the `playwright`
-server (`agent-ooda/profile/config.yaml:122`).
-
 ## 12. Annex B — services and volumes
 
 Format: `| key | docker-compose.yml:line |`. Source: parsed `docker-compose.yml`.
@@ -386,24 +388,24 @@ Format: `| key | docker-compose.yml:line |`. Source: parsed `docker-compose.yml`
 
 | Service | File:line |
 | --- | --- |
-| `kali` | `docker-compose.yml:25` |
-| `ooda-agent` | `docker-compose.yml:120` |
-| `playwright-mcp` | `docker-compose.yml:291` |
-| `vulnerator-mcp` | `docker-compose.yml:334` |
-| `vulnerator-web` | `docker-compose.yml:397` |
-| `browser-view` | `docker-compose.yml:492` |
-| `caido-director` | `docker-compose.yml:535` |
-| `caido-init` | `docker-compose.yml:571` |
-| `caido` | `docker-compose.yml:585` |
+| `kali` | `docker-compose.yml:30` |
+| `ooda-agent` | `docker-compose.yml:140` |
+| `playwright-mcp` | `docker-compose.yml:323` |
+| `vulnerator-mcp` | `docker-compose.yml:372` |
+| `vulnerator-web` | `docker-compose.yml:436` |
+| `browser-view` | `docker-compose.yml:531` |
+| `caido-director` | `docker-compose.yml:574` |
+| `caido-init` | `docker-compose.yml:610` |
+| `caido` | `docker-compose.yml:626` |
 
 ### 12.2 Volumes (4)
 
 | Volume | File:line |
 | --- | --- |
-| `hermes-data` | `docker-compose.yml:668` |
-| `kali-artifacts` | `docker-compose.yml:671` |
-| `caido-data` | `docker-compose.yml:673` |
-| `vulnerator-web-data` | `docker-compose.yml:675` |
+| `hermes-data` | `docker-compose.yml:714` |
+| `kali-artifacts` | `docker-compose.yml:717` |
+| `caido-data` | `docker-compose.yml:719` |
+| `vulnerator-web-data` | `docker-compose.yml:721` |
 
 ## 13. Annex C — Tests and verification
 

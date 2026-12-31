@@ -36,7 +36,9 @@ def test_constantes_de_tool():
 
 def test_wrappers_registrados_y_delegan():
     source = _source()
-    assert "@mcp.tool(name=DNS_RECON_TOOL_NAME)" in source
+    # LITE refactor: dns_recon is TIER-GATED — registered via @_optional_tool only
+    # when DNSDUMPSTER_API_KEY exists (it needs the key).
+    assert "@_optional_tool(DNS_RECON_TOOL_NAME, DNS_RECON_ENABLED)" in source
     assert "def dns_recon(" in source
     assert "dnsdumpster_client.recon_domain(" in source
 
@@ -50,8 +52,9 @@ def test_server_info_lista_tools_y_disponibilidad():
     source = _source()
     # `server_info` no longer carries a static list of tool names: it derives `tools` via
     # introspection of the FastMCP registry (see test_server_info.py). The recon tools
-    # siguen declaradas con sus constantes en el decorador `@mcp.tool(name=...)`.
-    assert "@mcp.tool(name=DNS_RECON_TOOL_NAME)" in source
+    # siguen declaradas con sus constantes en el decorador (dns_recon es tier-gated
+    # con @_optional_tool; webtech_scan es core con @mcp.tool).
+    assert "@_optional_tool(DNS_RECON_TOOL_NAME, DNS_RECON_ENABLED)" in source
     assert "@mcp.tool(name=WEBTECH_SCAN_TOOL_NAME)" in source
     assert '"recon_tools":' in source
     assert '"dnsdumpster_key_present":' in source

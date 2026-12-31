@@ -26,5 +26,17 @@ def profile_config_path(repo_root: Path) -> Path:
 
 
 @pytest.fixture(scope="session")
+def web_config_path(repo_root: Path) -> Path:
+    # LITE refactor: the WEB variant of the profile (kali + playwright MCPs).
+    return repo_root / "agent-ooda" / "profile" / "config.web.yaml"
+
+
+@pytest.fixture(scope="session")
 def compose_path(repo_root: Path) -> Path:
     return repo_root / "docker-compose.yml"
+
+
+@pytest.fixture(scope="session")
+def web_overlay_path(repo_root: Path) -> Path:
+    # LITE refactor: the `web` overlay that turns the LITE core into web mode.
+    return repo_root / "docker-compose.web.yml"

@@ -28,33 +28,51 @@
 
 FROM kalilinux/kali-rolling:latest
 
+# -----------------------------------------------------------------------------
+# LITE REFACTOR — image tiers.
+#   FULL_TOOLS=0 (DEFAULT, LITE): fast, small image. Core pentest CLIs
+#     (nmap, whatweb, nuclei) + the kali-mcp server (Python venv with `mcp`).
+#   FULL_TOOLS=1: adds the heavy optional tools — ffuf, sqlmap, gobuster,
+#     impacket-scripts, wpscan, webanalyze, bloodhound, prowler, and the pipx
+#     cloud sources (scoutsuite, cloudsplaining, pacu) — plus the C toolchain
+#     prowler needs to build. Set via compose build arg KALI_FULL_TOOLS=1
+#     (or ./install.sh --full-tools).
+# Absent tools are NEVER faked: server_info reports them as absent and their
+# tools/skills skip or fail clearly.
+# -----------------------------------------------------------------------------
+ARG FULL_TOOLS=0
+
 ENV DEBIAN_FRONTEND=noninteractive \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
-# Minimal system dependencies for Prowler/kali-mcp. python3.13 is the
-# interpreter compatible with Prowler (kali-rolling already packages 3.13).
-# Prowler pulls in some dependency with a C extension (e.g. `zstd`) that compiles
-# en arm64; por eso se incluyen toolchain + headers + libzstd/pkg-config.
+# Minimal system dependencies for kali-mcp. python3.13 is the interpreter the
+# venv uses (mcp SDK). The C toolchain (build-essential/pkg-config/libzstd-dev)
+# is only needed to COMPILE prowler's C-extension dependencies (e.g. `zstd`),
+# so it is part of the FULL tier only.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       python3.13 \
       python3.13-venv \
       python3.13-dev \
-      build-essential \
-      pkg-config \
-      libzstd-dev \
       ca-certificates \
       curl \
       git \
+ && if [ "$FULL_TOOLS" = "1" ]; then \
+      apt-get install -y --no-install-recommends \
+        build-essential \
+        pkg-config \
+        libzstd-dev ; \
+    fi \
  && rm -rf /var/lib/apt/lists/*
 
 # CURATED set of pentest CLIs that the skills (web-pentest, recon) assume exist and invoke via
 # kali_run. The base kalilinux/kali-rolling image is MINIMAL and ships NONE of these, so without
-# this layer those skills would fail at runtime. We bake a SMALL, deliberate selection (NOT the
-# kali-linux-headless metapackage) to fix that latent gap while keeping the image reasonably sized:
-#   - nmap, whatweb, nuclei, ffuf, sqlmap, gobuster : web/recon tools used by the skills.
-#   - impacket-scripts                              : Impacket CLI helpers (AD/network).
+# this layer those skills would fail at runtime.
+#   CORE tier (always): nmap, whatweb, nuclei — the minimum set the OODA loop and the
+#     skills assume (port/service scan, web fingerprinting, template scanning).
+#   FULL tier (FULL_TOOLS=1): ffuf, sqlmap, gobuster (web brute/SQLi/dir busting),
+#     impacket-scripts (AD/network) and wpscan (WordPress fingerprint + CVEs).
 # All package names were confirmed installable in kali-rolling (apt-get install --dry-run). Own
 # RUN layer with --no-install-recommends + rm -rf /var/lib/apt/lists/*, consistent with the style
 # above. Tools NOT baked here (anything else a skill needs ad-hoc) are still `apt install`-able on
@@ -64,18 +82,22 @@ RUN apt-get update \
 # Su postinst de dpkg PETA contra el python3-impacket actual de kali-rolling (referencia
 # impacket/dcerpc/v5/dhcpm.py, eliminado upstream) y aborta este RUN y el build entero.
 # En su lugar se instala el sucesor activo `bloodhound` (PyPI, Python 3 puro, SIN postinst)
-# in the server venv via requirements.txt — it exposes the `bloodhound-python` executable
-# en PATH. Ver docker/kali/requirements.txt para el pin y la nota de dependency-confusion.
+# in the server venv via requirements-full.txt (FULL tier) — it exposes the `bloodhound-python`
+# executable en PATH. Ver docker/kali/requirements-full.txt para el pin y la nota de
+# dependency-confusion.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       nmap \
       whatweb \
       nuclei \
-      ffuf \
-      sqlmap \
-      gobuster \
-      impacket-scripts \
-      wpscan \
+ && if [ "$FULL_TOOLS" = "1" ]; then \
+      apt-get install -y --no-install-recommends \
+        ffuf \
+        sqlmap \
+        gobuster \
+        impacket-scripts \
+        wpscan ; \
+    fi \
  && rm -rf /var/lib/apt/lists/*
 
 # webanalyze: motor de fingerprints de Wappalyzer (port en Go; el CLI oficial de Wappalyzer
@@ -83,8 +105,14 @@ RUN apt-get update \
 # technologies/versions. It is not in apt: the release binary and its fingerprints are downloaded
 # (`technologies.json`) a una ruta FIJA (`/opt/webanalyze`), que `webtech_scan` pasa con
 # `-apps`. Pinned version; checksum verified against the release's `checksums.txt`.
+# LITE tier: FULL only (the download + fingerprint DB add build time and image size;
+# webtech_scan simply reports webanalyze as absent in the CORE image).
 ARG WEBANALYZE_VERSION=v0.4.6
 RUN set -eux; \
+    if [ "$FULL_TOOLS" != "1" ]; then \
+      echo "[kali-mcp] webanalyze: CORE tier (FULL_TOOLS=0); reporting as absent."; \
+      exit 0; \
+    fi; \
     arch="$(dpkg --print-architecture)"; \
     case "$arch" in \
       amd64) wa_arch="x86_64" ;; \
@@ -117,10 +145,18 @@ ENV VIRTUAL_ENV=/opt/kali-mcp/venv \
 RUN python3.13 -m venv "$VIRTUAL_ENV" \
  && "$VIRTUAL_ENV/bin/pip" install --no-cache-dir --upgrade pip
 
-# Manifiesto de dependencias del VENV DEL SERVIDOR: Prowler + el SDK `mcp` que usa
-# kali-mcp. Versiones fijadas en requirements.txt.
+# Manifiesto de dependencias del VENV DEL SERVIDOR (CORE tier): el SDK `mcp` que usa
+# kali-mcp + anyio (transporte). Versiones fijadas en requirements.txt.
 COPY docker/kali/requirements.txt ./requirements.txt
 RUN "$VIRTUAL_ENV/bin/pip" install --no-cache-dir -r requirements.txt
+
+# FULL tier: Prowler (colección cloud read-only) + BloodHound (AD). Versiones fijadas
+# en requirements-full.txt (mismo pin discipline que el core). Sin este tier el
+# servidor no lleva prowler y `server_info` lo reporta ausente (no se finge).
+COPY docker/kali/requirements-full.txt ./requirements-full.txt
+RUN if [ "$FULL_TOOLS" = "1" ]; then \
+      "$VIRTUAL_ENV/bin/pip" install --no-cache-dir -r requirements-full.txt ; \
+    fi
 
 # Fuentes EN VIVO adicionales AISLADAS con pipx: cada herramienta en su propio venv, con
 # su entrypoint expuesto en /usr/local/bin (en PATH). kali-mcp las invoca como SUBPROCESOS
@@ -129,18 +165,22 @@ RUN "$VIRTUAL_ENV/bin/pip" install --no-cache-dir -r requirements.txt
 # a conflict that would break the build in a single venv. Isolation is the right pattern for
 # ejecutables independientes y evita el acoplamiento artificial.
 #
+# LITE tier: FULL only (pipx + 3 isolated venvs are a large share of the build time).
+#
 # Los instala NO-FATALMENTE (`|| true`): si una tool no es instalable en esta arquitectura /
 # Python, el build NO se rompe; kali-mcp la reporta ausente (server_info -> which) y su
 # collection falla claro (fail-closed). No se finge disponibilidad.
 ENV PIPX_HOME=/opt/pipx \
     PIPX_BIN_DIR=/usr/local/bin
-RUN "$VIRTUAL_ENV/bin/pip" install --no-cache-dir pipx \
- && ( "$VIRTUAL_ENV/bin/python" -m pipx install --python python3.13 scoutsuite==5.14.0 \
-      || echo "[kali-mcp] ScoutSuite not installable in this runtime; reporting as absent." ) \
- && ( "$VIRTUAL_ENV/bin/python" -m pipx install --python python3.13 cloudsplaining==0.9.1 \
-      || echo "[kali-mcp] Cloudsplaining not installable in this runtime; reporting as absent." ) \
- && ( "$VIRTUAL_ENV/bin/python" -m pipx install --python python3.13 pacu==1.6.0 \
-      || echo "[kali-mcp] Pacu not installable in this runtime; reporting as absent." )
+RUN if [ "$FULL_TOOLS" = "1" ]; then \
+      "$VIRTUAL_ENV/bin/pip" install --no-cache-dir pipx \
+      && ( "$VIRTUAL_ENV/bin/python" -m pipx install --python python3.13 scoutsuite==5.14.0 \
+        || echo "[kali-mcp] ScoutSuite not installable in this runtime; reporting as absent." ) \
+      && ( "$VIRTUAL_ENV/bin/python" -m pipx install --python python3.13 cloudsplaining==0.9.1 \
+        || echo "[kali-mcp] Cloudsplaining not installable in this runtime; reporting as absent." ) \
+      && ( "$VIRTUAL_ENV/bin/python" -m pipx install --python python3.13 pacu==1.6.0 \
+        || echo "[kali-mcp] Pacu not installable in this runtime; reporting as absent." ) ; \
+    fi
 
 # Servidor kali-mcp (entrypoint real). Expone las tools de pentest sobre
 # streamable-HTTP en :8900.

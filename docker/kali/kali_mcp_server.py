@@ -224,6 +224,52 @@ CAIDO_HISTORY_TOOL_NAME = "caido_history"
 # (sin path) funcione tal cual con el cliente (streamable-HTTP del SDK oficial).
 mcp = FastMCP("kali-mcp", host=HOST, port=PORT, streamable_http_path="/")
 
+# --- Tool tiers (LITE refactor): core is always registered, optional is gated ---
+# The tool SURFACE stays small by default: the tools of an optional tier are
+# registered ONLY when their tier is enabled by environment, so a lite install
+# exposes a short tool list to the model (smaller prompt, fewer moving parts).
+#   CORE (always, 10): server_info, kali_run, kali_exec, cancel_scan,
+#       get_scan_status, read_tool_logs, read_scan_findings, record_finding,
+#       read_findings, webtech_scan (degrades gracefully: absent binaries are
+#       skipped and reported, never faked).
+#   CLOUD (4): start_collection, prowler_scan, iam_enum, iam_simulate
+#       -> registered when KALI_CLOUD_TOOLS is truthy OR AWS credentials exist.
+#   CAIDO (6): caido_graphql, caido_request, caido_history, caido_automate,
+#       caido_intercept, caido_proxy
+#       -> registered when KALI_CAIDO_TOOLS is truthy.
+#   dns_recon: registered when DNSDUMPSTER_API_KEY exists (it needs the key).
+# `server_info` derives its `tools` list by INTROSPECTION of the real registry, so it
+# always reflects exactly what is registered (no static list to keep in sync), and the
+# new `tool_tiers` block reports which optional tiers are active.
+
+
+def _env_flag(name: str) -> bool:
+    """Truthy environment flag: '', '0' and 'false' (any case) are falsy."""
+    return os.environ.get(name, "").strip().lower() not in ("", "0", "false")
+
+
+CLOUD_TOOLS_ENABLED = _env_flag("KALI_CLOUD_TOOLS") or bool(
+    os.environ.get("AWS_ACCESS_KEY_ID", "").strip()
+)
+CAIDO_TOOLS_ENABLED = _env_flag("KALI_CAIDO_TOOLS")
+DNS_RECON_ENABLED = bool(os.environ.get("DNSDUMPSTER_API_KEY", "").strip())
+
+
+def _optional_tool(name: str, enabled: bool):
+    """Decorator registering `fn` as an MCP tool ONLY when `enabled` (tier gate).
+
+    Same registration path as ``@mcp.tool(name=...)`` (FastMCP 1.x); when the tier
+    is off the function stays defined but unregistered, so it is invisible to the
+    client and to ``server_info``'s introspection.
+    """
+
+    def _deco(fn):
+        if enabled:
+            mcp.tool(name=name)(fn)
+        return fn
+
+    return _deco
+
 
 def _prowler_binary() -> str | None:
     """Returns the path of the `prowler` binary if available, or None.
@@ -297,6 +343,14 @@ def server_info() -> dict[str, Any]:
         # Empty and coherent if plugins were never loaded (bare import).
         "plugins": _plugins_block(),
         "caido": caido_status,
+        # Which OPTIONAL tool tiers are registered (LITE refactor): the client can see
+        # exactly why the surface is small. `tools` above already reflects it by
+        # introspection; this block names the tiers for legibility.
+        "tool_tiers": {
+            "cloud": CLOUD_TOOLS_ENABLED,
+            "caido": CAIDO_TOOLS_ENABLED,
+            "dns_recon": DNS_RECON_ENABLED,
+        },
     }
 
 
@@ -438,7 +492,7 @@ def _start_collection_background(
     return {"execution_id": execution_id, "status": "started"}
 
 
-@mcp.tool(name=START_COLLECTION_TOOL_NAME)
+@_optional_tool(START_COLLECTION_TOOL_NAME, CLOUD_TOOLS_ENABLED)
 def start_collection(
     source: str = "prowler",
     account_id: str = "",
@@ -467,7 +521,7 @@ def start_collection(
     return _start_collection_background(source, account_id, params, execution_id)
 
 
-@mcp.tool(name=PROWLER_TOOL_NAME)
+@_optional_tool(PROWLER_TOOL_NAME, CLOUD_TOOLS_ENABLED)
 def prowler_scan(
     account_id: str, output_format: str = "json-ocsf", execution_id: str = ""
 ) -> dict[str, Any]:
@@ -526,7 +580,7 @@ def cancel_scan(execution_id: str) -> dict[str, Any]:
     }
 
 
-@mcp.tool(name=IAM_ENUM_TOOL_NAME)
+@_optional_tool(IAM_ENUM_TOOL_NAME, CLOUD_TOOLS_ENABLED)
 def iam_enum(
     account_id: str, params: str = "", execution_id: str = ""
 ) -> dict[str, Any]:
@@ -567,7 +621,7 @@ def iam_enum(
     return {"execution_id": execution_id, "status": "started"}
 
 
-@mcp.tool(name=IAM_SIMULATE_TOOL_NAME)
+@_optional_tool(IAM_SIMULATE_TOOL_NAME, CLOUD_TOOLS_ENABLED)
 def iam_simulate(
     account_id: str, principal_arn: str, execution_id: str = ""
 ) -> dict[str, Any]:
@@ -951,7 +1005,7 @@ def read_findings(
     return finding_store.read(engagement_id, cursor, limit)
 
 
-@mcp.tool(name=DNS_RECON_TOOL_NAME)
+@_optional_tool(DNS_RECON_TOOL_NAME, DNS_RECON_ENABLED)
 def dns_recon(
     domain: str,
     api_key: str = "",
@@ -1044,7 +1098,7 @@ def webtech_scan(
     )
 
 
-@mcp.tool(name=CAIDO_GRAPHQL_TOOL_NAME)
+@_optional_tool(CAIDO_GRAPHQL_TOOL_NAME, CAIDO_TOOLS_ENABLED)
 def caido_graphql(
     query: str,
     variables: dict[str, Any] | None = None,
@@ -1119,7 +1173,7 @@ def caido_graphql(
     )
 
 
-@mcp.tool(name=CAIDO_REQUEST_TOOL_NAME)
+@_optional_tool(CAIDO_REQUEST_TOOL_NAME, CAIDO_TOOLS_ENABLED)
 def caido_request(
     url: str,
     method: str = "GET",
@@ -1199,7 +1253,7 @@ def caido_request(
     )
 
 
-@mcp.tool(name=CAIDO_HISTORY_TOOL_NAME)
+@_optional_tool(CAIDO_HISTORY_TOOL_NAME, CAIDO_TOOLS_ENABLED)
 def caido_history(httpql: str = "", limit: int = 50, timeout: int = 0) -> dict[str, Any]:
     """Searches Caido traffic history (everything that passed through the proxy) by HTTPQL.
 
@@ -1229,7 +1283,7 @@ def caido_history(httpql: str = "", limit: int = 50, timeout: int = 0) -> dict[s
     return caido_client.search_history(httpql=httpql, limit=limit, timeout=effective_timeout)
 
 
-@mcp.tool(name=CAIDO_AUTOMATE_TOOL_NAME)
+@_optional_tool(CAIDO_AUTOMATE_TOOL_NAME, CAIDO_TOOLS_ENABLED)
 def caido_automate(
     url: str,
     payloads: list[str],
@@ -1298,7 +1352,7 @@ def caido_automate(
     )
 
 
-@mcp.tool(name=CAIDO_INTERCEPT_TOOL_NAME)
+@_optional_tool(CAIDO_INTERCEPT_TOOL_NAME, CAIDO_TOOLS_ENABLED)
 def caido_intercept(
     action: str,
     entry_id: str = "",
@@ -1412,7 +1466,7 @@ def _proxy_capture_retry_loop(tries: int = 30, interval: float = 4.0) -> None:
     )
 
 
-@mcp.tool(name=CAIDO_PROXY_TOOL_NAME)
+@_optional_tool(CAIDO_PROXY_TOOL_NAME, CAIDO_TOOLS_ENABLED)
 def caido_proxy(action: str = "status", timeout: int = 0) -> dict[str, Any]:
     """Proxy capture: routes the HTTP traffic of Kali tools through Caido.
 

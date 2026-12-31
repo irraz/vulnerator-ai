@@ -1,9 +1,15 @@
 """Declarative tests for the Hermes profile (OODA direct to Kali) and its compose wiring.
 
 The profile is declarative config (YAML/Markdown), not executable code in the repo. These tests
-assert the v2.0.0 declarative CONTRACT: the config points ONLY to the Kali MCP, WITHOUT a
-whitelist (the server is the source of truth), and the compose ooda-agent service starts
-Hermes against that Kali.
+assert the declarative CONTRACT, split in two VARIANTS (LITE refactor):
+
+  - config.yaml      — the LITE CORE variant: ONLY the Kali MCP. The default stack
+                       (docker compose up -d) is kali + ooda-agent.
+  - config.web.yaml  — the WEB variant: Kali + playwright MCPs. Used when
+                       VULNERATOR_WEB_MCP=1 (docker-compose.web.yml / --profile web).
+
+In both variants the config points to the MCP servers WITHOUT a whitelist (the server is
+the source of truth), and the compose ooda-agent service starts Hermes against that Kali.
 """
 
 from __future__ import annotations
@@ -13,8 +19,10 @@ from pathlib import Path
 
 import yaml
 
-# MCP servers the profile must declare (Kali + browser via MCP).
-EXPECTED_MCP_SERVERS = ["kali", "playwright"]
+# MCP servers the CORE profile (config.yaml) must declare: ONLY kali (LITE refactor:
+# the browser arrives with the `web` profile via config.web.yaml).
+EXPECTED_MCP_SERVERS = ["kali"]
+EXPECTED_WEB_MCP_SERVERS = ["kali", "playwright"]
 
 # Tools of an external orchestrator contract that must NOT reappear in the profile: the agent
 # talks ONLY to the Kali MCP. Names are built from parts on purpose so the literal
@@ -38,10 +46,12 @@ def _load_config(profile_config_path: Path) -> dict:
     return yaml.safe_load(profile_config_path.read_text(encoding="utf-8"))
 
 
-def test_mcp_servers_are_kali_and_playwright(profile_config_path: Path) -> None:
+def test_mcp_servers_are_kali_only_in_the_lite_core(profile_config_path: Path) -> None:
     cfg = _load_config(profile_config_path)
     servers = cfg["mcp_servers"]
-    assert list(servers) == EXPECTED_MCP_SERVERS, "the MCPs must be exactly kali and playwright"
+    assert list(servers) == EXPECTED_MCP_SERVERS, (
+        "the CORE config must point ONLY to kali (the browser MCP is the web variant)"
+    )
     # The contract of a removed external orchestrator must not reappear.
     assert "pa" not in servers
     assert "pentagent" not in servers
@@ -52,9 +62,24 @@ def test_kali_url_points_to_kali_mcp(profile_config_path: Path) -> None:
     assert cfg["mcp_servers"]["kali"]["url"] == "http://kali:8900"
 
 
-def test_playwright_url_points_to_browser_mcp(profile_config_path: Path) -> None:
-    cfg = _load_config(profile_config_path)
+def test_playwright_url_points_to_browser_mcp(web_config_path: Path) -> None:
+    cfg = _load_config(web_config_path)
+    assert list(cfg["mcp_servers"]) == EXPECTED_WEB_MCP_SERVERS
     assert cfg["mcp_servers"]["playwright"]["url"] == "http://playwright-mcp:8931/mcp"
+
+
+def test_web_variant_differs_only_by_playwright(profile_config_path: Path, web_config_path: Path) -> None:
+    """The ONLY intended difference between the two variants is the playwright block."""
+    import copy
+
+    core = _load_config(profile_config_path)
+    web = _load_config(web_config_path)
+    stripped = copy.deepcopy(web)
+    stripped["mcp_servers"].pop("playwright", None)
+    stripped["toolsets"] = [t for t in stripped["toolsets"] if t != "playwright"]
+    assert stripped == core, (
+        "config.web.yaml drifted beyond the playwright block + toolset entry"
+    )
 
 
 def test_kali_server_has_no_auth_headers(profile_config_path: Path) -> None:
@@ -69,7 +94,8 @@ def _server_tool_names(server_path: Path) -> list[str]:
     """Derives by AST the tool names the server publishes (not by grep).
 
     Resolves the module-level constants (``KALI_RUN_TOOL_NAME = "kali_run"``) used in
-    ``@mcp.tool(name=...)``; if they have no ``name=``, the name is the function's.
+    ``@mcp.tool(name=...)`` and ``@_optional_tool(CONST, enabled)`` (LITE refactor:
+    tier-gated registrations); if they have no ``name=``, the name is the function's.
     """
     tree = ast.parse(server_path.read_text(encoding="utf-8"))
     consts: dict[str, str] = {}
@@ -88,15 +114,25 @@ def _server_tool_names(server_path: Path) -> list[str]:
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         for dec in node.decorator_list:
-            if ".tool" not in ast.unparse(dec):
+            unparsed = ast.unparse(dec)
+            if ".tool" not in unparsed and "_optional_tool" not in unparsed:
                 continue
             name = node.name
-            for kw in getattr(dec, "keywords", []):
-                if kw.arg == "name":
-                    if isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
-                        name = kw.value.value
-                    elif isinstance(kw.value, ast.Name):
-                        name = consts.get(kw.value.id, node.name)
+            call = dec if isinstance(dec, ast.Call) else None
+            if call is not None:
+                # @_optional_tool(NAME_CONST, enabled): first positional arg is the name.
+                if call.args:
+                    first = call.args[0]
+                    if isinstance(first, ast.Constant) and isinstance(first.value, str):
+                        name = first.value
+                    elif isinstance(first, ast.Name):
+                        name = consts.get(first.id, node.name)
+                for kw in getattr(call, "keywords", []):
+                    if kw.arg == "name":
+                        if isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
+                            name = kw.value.value
+                        elif isinstance(kw.value, ast.Name):
+                            name = consts.get(kw.value.id, node.name)
             names.append(name)
     return sorted(names)
 
@@ -137,10 +173,10 @@ def test_native_toolsets_trimmed(profile_config_path: Path) -> None:
     cfg = _load_config(profile_config_path)
     toolsets = cfg.get("toolsets")
     assert isinstance(toolsets, list), "toolsets must be a LIST of bundles (not a dict)"
-    assert toolsets == ["kali", "playwright", "todo", "kanban", "skills"], (
-        "the bundles are the two MCPs (kali + playwright) + todo/kanban, plus `skills` (re-enabled "
+    assert toolsets == ["kali", "todo", "kanban", "skills"], (
+        "the CORE bundles are the Kali MCP + todo/kanban, plus `skills` (re-enabled "
         "so the OODA driver sees the ooda-orchestrator skill index), without the rest "
-        "of the native toolsets"
+        "of the native toolsets. The `playwright` bundle belongs to config.web.yaml."
     )
     disabled = cfg.get("agent", {}).get("disabled_toolsets", [])
     # The browser arrives via MCP (`playwright`), NOT via the native `browser` toolset: the latter
@@ -213,27 +249,56 @@ EXPECTED_COMPOSE_SERVICES = [
     "caido",
 ]
 
-WEB_PROFILE_SERVICES = ["vulnerator-web", "browser-view", "caido-director"]
+# LITE refactor: the web profile carries the browser MCP, the Caido toolkit and the GUI.
+WEB_PROFILE_SERVICES = [
+    "vulnerator-web",
+    "browser-view",
+    "caido-director",
+    "caido",
+    "caido-init",
+    "playwright-mcp",
+]
+CLIENTS_PROFILE_SERVICES = ["vulnerator-mcp"]
 
 
 def test_compose_services_contract(compose_path: Path) -> None:
     services = _load_services(compose_path)
     assert set(services) == set(EXPECTED_COMPOSE_SERVICES), (
-        "the v2.0.0 compose has 9 services: the two MCPs, ooda-agent, vulnerator-mcp/web and Caido"
+        "the compose has 9 services: kali + ooda-agent (LITE core), the two MCPs, "
+        "vulnerator-mcp/web and Caido"
     )
     for svc in WEB_PROFILE_SERVICES:
         assert services[svc].get("profiles") == ["web"], f"{svc} must have profiles ['web']"
+    for svc in CLIENTS_PROFILE_SERVICES:
+        assert services[svc].get("profiles") == ["clients"], (
+            f"{svc} must have profiles ['clients']"
+        )
+    # LITE core: the default stack is kali + ooda-agent ONLY.
+    for svc in ("kali", "ooda-agent"):
+        assert "profiles" not in services[svc], f"{svc} must be in the DEFAULT profile"
     depends = services["ooda-agent"]["depends_on"]
     assert depends["kali"]["condition"] == "service_healthy"
-    assert depends["playwright-mcp"]["condition"] == "service_healthy"
+    assert "playwright-mcp" not in depends, (
+        "the playwright dependency belongs to docker-compose.web.yml, not the base file"
+    )
 
 
-def test_ooda_agent_depends_on_both_mcp_healthy(compose_path: Path) -> None:
+def test_ooda_agent_depends_on_kali_healthy(compose_path: Path) -> None:
     svc = _load_ooda_agent(compose_path)
     depends = svc["depends_on"]
     assert depends["kali"]["condition"] == "service_healthy"
-    assert depends["playwright-mcp"]["condition"] == "service_healthy"
+    assert list(depends) == ["kali"], (
+        "the LITE core depends on kali ONLY (the browser arrives with the web overlay)"
+    )
     assert "api" not in depends, "there is no api service anymore"
+
+
+def test_web_overlay_adds_playwright_dependency(web_overlay_path: Path) -> None:
+    overlay = yaml.safe_load(web_overlay_path.read_text(encoding="utf-8"))
+    depends = overlay["services"]["ooda-agent"]["depends_on"]
+    assert depends["playwright-mcp"]["condition"] == "service_healthy"
+    assert overlay["services"]["ooda-agent"]["environment"]["VULNERATOR_WEB_MCP"] == "1"
+    assert overlay["services"]["kali"]["environment"]["KALI_CAIDO_TOOLS"] == "1"
 
 
 def test_playwright_mcp_has_no_published_ports(compose_path: Path) -> None:

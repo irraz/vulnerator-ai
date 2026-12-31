@@ -128,7 +128,7 @@ jobs:
 
       - name: Check Kali dependencies
         run: |
-          pip install -r docker/kali/requirements.txt
+          pip install -r docker/kali/requirements.txt -r docker/kali/requirements-full.txt
           safety check --json > safety-kali-report.json || true
           safety check
         continue-on-error: true

@@ -1,5 +1,22 @@
 {
-  "entries": {},
+  "entries": {
+    "131e52c2758293860864a00313983a3f25b5be02b3facce337e558b79015fc85": {
+      "count": 1,
+      "first": "docker/kali/requirements-full.txt:20"
+    },
+    "138c7d68809446a634236067d4f078183a496363f56cde14fb706737e6b5abbf": {
+      "count": 1,
+      "first": "docker/kali/requirements.txt:3"
+    },
+    "23fbd0d160a43fcf7b9fa3ff33fc8652d902a773a3ee91bd2af5d54b6e700938": {
+      "count": 1,
+      "first": "docker/kali/requirements.txt:19"
+    },
+    "af7e69619363af2b7d474d012d565bf39654bc9789a484c59230012dd5761f25": {
+      "count": 1,
+      "first": "docker/kali/Dockerfile:153"
+    }
+  },
   "normalization": "NFC",
   "regex": "[\\u00e1\\u00e9\\u00ed\\u00f3\\u00fa\\u00f1\\u00fc\\u00c1\\u00c9\\u00cd\\u00d3\\u00da\\u00d1\\u00dc\\u00bf\\u00a1]",
   "version": 1

@@ -147,10 +147,17 @@ def test_compose_depends_on_type_error_is_reported(tmp_path, monkeypatch, capsys
 def test_annex_line_out_of_range_is_reported(tmp_path, monkeypatch, capsys):
     """A map row citing a line the compose does not have is a red failure."""
     text = smoke.MAP.read_text(encoding="utf-8")
-    assert "`docker-compose.yml:25`" in text
+    # Dynamic: target the FIRST ANNEX B row (`| key | docker-compose.yml:N |`), not a
+    # prose citation — those line numbers drift when the compose changes.
+    import re as _re
+
+    m = _re.search(r"\| `([A-Za-z0-9._-]+)` \| `docker-compose\.yml:(\d+)` \|", text)
+    assert m is not None, "the map must cite at least one docker-compose.yml annex row"
+    key, lineno = m.group(1), m.group(2)
+    cited = f"| `{key}` | `docker-compose.yml:{lineno}` |"
     map_file = tmp_path / "ARCHITECTURE_MAP.md"
     map_file.write_text(
-        text.replace("`docker-compose.yml:25`", "`docker-compose.yml:999999`", 1),
+        text.replace(cited, f"| `{key}` | `docker-compose.yml:999999` |", 1),
         encoding="utf-8",
     )
     monkeypatch.setattr(smoke, "MAP", map_file)
