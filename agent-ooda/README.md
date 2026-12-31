@@ -92,7 +92,7 @@ agent-ooda/
 - **Dashboard (`:9119`) — legacy/admin**: the older Hermes admin panel (config, Kanban).
   Deprecated for daily use; prefer the Webapp.
 - Both are published by `docker-compose.yml` (`HERMES_WEBAPP_HOST_PORT` /
-  `HERMES_DASHBOARD_HOST_PORT`); the Webapp requires Hermes >= 0.23 (image pinned v0.23.6).
+  `HERMES_DASHBOARD_HOST_PORT`); the Webapp requires Hermes >= 0.23 (the default `latest` image qualifies).
 
 ## Permanent security rule
 

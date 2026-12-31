@@ -20,6 +20,7 @@ Dual-topology OODA release. Every new engagement asks the operator the working t
 
 ### Changed
 
+- **The Hermes image tracks `latest` by default** (`HERMES_IMAGE=nousresearch/hermes-agent:latest`). The stack was pinned to v0.23.6 while Hermes is at 1.1.2; the stack now follows the latest stable release, and pinning a specific version in `.env` (e.g. `:v1.1.1`) is the documented path for reproducible deploys and rollback. Updated `docker-compose.yml`, `.env.example` and `docs/RUNBOOK.md`.
 - Contract coverage: `test_ooda_loop_contract.py` (17 tests) pins the unified loop (topology banner, verbosity contract, cycle order, stop reasons, invariants); orchestrator/signature/profile tests updated for the dual topology and the 22-tool surface. New `test_engagement_status.py` (4 tests) pins the snapshot, the aggregates and the diagram determinism (no free text ever enters the diagram).
 
 ## [2.3.0] - 2026-12-31

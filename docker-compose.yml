@@ -138,12 +138,12 @@ services:
     restart: unless-stopped
 
   ooda-agent:
-    # Official registry image (NOT built from this repo). PINNED to v0.23.6 (v0.23.0 was the first
-    # release with the Webapp, port 9120, and the session/run APIs vulnerator-web reads). The slim
-    # tag already ships the prebuilt Webapp; the `-desktop` variant only adds the VNC "Bot Screen"
-    # this stack does not use. Override HERMES_IMAGE in .env to roll back (e.g.
-    # HERMES_IMAGE=nousresearch/hermes-agent:v0.23.5), then `docker compose up -d ooda-agent`.
-    image: "${HERMES_IMAGE:-nousresearch/hermes-agent:v0.23.6}"
+    # Official registry image (NOT built from this repo). Tracks the LATEST stable Hermes
+    # release by default (v0.23.0 was the first release with the Webapp, port 9120, and the
+    # session/run APIs vulnerator-web reads). The slim tag ships the prebuilt Webapp; the
+    # `-desktop` variant only adds the VNC "Bot Screen" this stack does not use. Pin a
+    # specific version via HERMES_IMAGE in .env (e.g. :v1.1.1) for reproducible deploys.
+    image: "${HERMES_IMAGE:-nousresearch/hermes-agent:latest}"
     # Startup ("default profile" model): recreates the DEFAULT profile (/opt/data) by copying
     # the repo's declarative template (read-only bind-mount at /opt/profile-src),
     # injects the API server key and starts the gateway in the foreground. 'hermes gateway
@@ -301,9 +301,9 @@ services:
       - "${HERMES_DASHBOARD_HOST_PORT:-9119}:9119"
       # Webapp — the Desktop workspace in a browser (config.yaml `webapp.enabled: true`, host
       # 0.0.0.0, port 9120). Sign in with the dashboard account (admin / vulnerator). Requires
-      # Hermes >= 0.23 (the image is pinned to v0.23.6, see `image:` above). Configurable with
-      # HERMES_WEBAPP_HOST_PORT in .env; default 9120. SECURITY: a signed-in Webapp user can run
-      # commands as the account running the no-guardrails agent — keep this on a controlled host.
+      # Hermes >= 0.23 (the default `latest` image qualifies). Configurable with
+      # HERMES_WEBAPP_HOST_PORT in .env; default 9120. SECURITY: a signed-in Webapp user can
+      # run commands as the account running the no-guardrails agent — keep it on a controlled host.
       - "${HERMES_WEBAPP_HOST_PORT:-9120}:9120"
     depends_on:
       # Wait until kali is healthy (MCP listening) before starting. The `web` profile's
