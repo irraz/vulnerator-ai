@@ -10,7 +10,7 @@
 #   Deliberately pinned to the 1.x line (<2): the server uses FastMCP's 1.x API,
 #   que v2 renombra/elimina. Mantener el servidor y sus clientes en la misma era de
 #   protocolo evita un desajuste cliente/servidor.
-mcp>=1.28,<2
+mcp>=2.4.1,<3
 
 # anyio: dependency of the mcp SDK's async transport (streamable-HTTP).
 anyio>=4.15.1
